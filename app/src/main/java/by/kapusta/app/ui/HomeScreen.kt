@@ -77,7 +77,7 @@ fun HomeScreen(
             emoji = "🛒",
             title = "Подобрать",
             subtitle = "план питания под ваш бюджет",
-            gradient = listOf(Color(0xFF2FA84F), Color(0xFF1E7A36)),
+            gradient = listOf(Color(0xFFFF7A45), Color(0xFFE14D1F)),
             onClick = onPick
         )
         Spacer(Modifier.height(16.dp))
@@ -90,7 +90,7 @@ fun HomeScreen(
                 emoji = "🍳",
                 title = "Рецепты",
                 subtitle = if (hasSavedPlan) "ваш последний подбор" else "нет подбора",
-                gradient = listOf(Color(0xFFFFA45C), Color(0xFFE8722B)),
+                gradient = listOf(Color(0xFFFFB648), Color(0xFFF08A24)),
                 enabled = hasSavedPlan,
                 onClick = onSavedRecipes
             )
@@ -99,7 +99,7 @@ fun HomeScreen(
                 emoji = "🧾",
                 title = "Покупки",
                 subtitle = if (hasSavedPlan) "список к покупке" else "нет подбора",
-                gradient = listOf(Color(0xFF5A8DEE), Color(0xFF3358C4)),
+                gradient = listOf(Color(0xFF2AB7A9), Color(0xFF0E7C6B)),
                 enabled = hasSavedPlan,
                 onClick = onSavedPurchases
             )
@@ -109,7 +109,7 @@ fun HomeScreen(
             emoji = "💬",
             title = "Поддержка",
             subtitle = "crypto · market",
-            gradient = listOf(Color(0xFF5A8DEE), Color(0xFF3358C4)),
+            gradient = listOf(Color(0xFF2AB7A9), Color(0xFF0E7C6B)),
             onClick = onSupport
         )
         Spacer(Modifier.height(16.dp))

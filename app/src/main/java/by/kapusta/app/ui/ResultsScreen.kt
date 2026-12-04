@@ -149,7 +149,7 @@ private fun SavingsCard(plan: PlanResult) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Brush.horizontalGradient(listOf(Color(0xFF2FA84F), Color(0xFF1E7A36))))
+                .background(Brush.horizontalGradient(listOf(Color(0xFFFF7A45), Color(0xFFE14D1F))))
                 .padding(20.dp)
         ) {
             Text(
@@ -196,7 +196,7 @@ private fun RecipeCard(day: String, mealLabel: String, recipe: by.kapusta.app.da
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(150.dp)
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFB7E4A8), Color(0xFF7FD08F)))),
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFFD9B8), Color(0xFFF7B267)))),
                 contentAlignment = Alignment.Center
             ) {
                 if (recipe.imageUrl != null) {
