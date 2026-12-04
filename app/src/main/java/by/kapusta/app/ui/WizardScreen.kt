@@ -48,6 +48,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import by.kapusta.app.data.Catalog
 import by.kapusta.app.data.Meal
+import by.kapusta.app.data.PlanInput
+import by.kapusta.app.logic.buildPlan
 
 class WizardState {
     var stores by mutableStateOf(setOf<String>())
@@ -440,14 +442,77 @@ private fun BudgetStep(state: WizardState) {
     val dayCount = state.days.size
     val portions = people * mealCount * dayCount
     Spacer(Modifier.height(20.dp))
+
+    val estimate = remember(
+        state.stores, state.adults, state.kids, state.meals, state.days, state.appliances,
+        state.diet, state.style, state.countCalories, state.allergies, state.dislikes,
+        state.home, state.budget
+    ) {
+        runCatching {
+            buildPlan(
+                PlanInput(
+                    stores = state.stores.toList(),
+                    adults = state.adults,
+                    kids = state.kids,
+                    meals = state.meals.toList(),
+                    days = state.days.toList(),
+                    appliances = state.appliances,
+                    diet = state.diet ?: "Без ограничений",
+                    style = state.style ?: "Быстро",
+                    countCalories = state.countCalories ?: false,
+                    allergies = state.allergies,
+                    dislikes = state.dislikes,
+                    homeProducts = state.home,
+                    budget = state.budget.toDouble()
+                )
+            )
+        }.getOrNull()
+    }
+
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(16.dp)) {
-            Text("Мини-итог 📊", fontWeight = FontWeight.Bold)
+            Text("Проверка цен по вашим магазинам 🛒", fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Text("Порций на неделю: ${if (portions > 0) portions else "—"}")
-            val portionPrice = if (portions > 0) state.budget / portions else 0.0
-            Text("Одна порция: ${"%.2f".format(portionPrice)} BYN")
-            Text("Выйдет за неделю: ${state.budget.toInt()} BYN")
+            val chosen = estimate?.storeTotals?.filter { it.first in state.stores }.orEmpty()
+            val cheapest = chosen.minOfOrNull { it.second }
+            if (chosen.isEmpty()) {
+                Text("Выберите магазины на шаге 1 — здесь появится цена корзины в каждом.", style = MaterialTheme.typography.bodySmall)
+            } else {
+                chosen.forEach { (store, total) ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            (Catalog.storeEmoji[store] ?: "🏪") + " " + store,
+                            modifier = Modifier.weight(1f),
+                            fontWeight = if (total == cheapest) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                        if (total == cheapest) {
+                            Text(
+                                "дешевле всего 🏆 ",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Text(
+                            "%.2f".format(total) + " BYN",
+                            fontWeight = FontWeight.Bold,
+                            color = if (total <= state.budget + 0.01) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("Порций на неделю: ${estimate?.portions ?: if (portions > 0) portions else "—"}")
+            Text("Одна порция: ${"%.2f".format(estimate?.perPortion ?: if (portions > 0) state.budget / portions else 0.0)} BYN")
+            val fits = chosen.isNotEmpty() && chosen.all { it.second <= state.budget + 0.01 }
+            Text(
+                if (fits) "Ваш бюджет ${state.budget.toInt()} BYN — план уложится в любой из магазинов ✅"
+                else "Ваш бюджет ${state.budget.toInt()} BYN — подберём так, чтобы уложиться 💪",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

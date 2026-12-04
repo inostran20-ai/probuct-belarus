@@ -110,36 +110,42 @@ fun buildPlan(input: PlanInput): PlanResult {
         }
     }
 
-    val rawSpent = planned
-        .sumOf { pm -> pm.recipe.ingredients.sumOf { it.price } }
-        .let { sum ->
-            val homePart = planned.sumOf { pm ->
-                pm.recipe.ingredients.filter { it.product in input.homeProducts }.sumOf { it.price }
+    fun aggregate(factor: Double): Pair<List<BasketItem>, List<BasketItem>> {
+        val basketAgg = LinkedHashMap<String, BasketItem>()
+        val homeAgg = LinkedHashMap<String, BasketItem>()
+        for (pm in planned) {
+            for (ing in pm.recipe.ingredients) {
+                val linePrice = ing.price * scale * factor
+                val atHome = ing.product in input.homeProducts
+                val target = if (atHome) homeAgg else basketAgg
+                val existing = target[ing.product]
+                target[ing.product] = if (existing == null) {
+                    BasketItem(ing.product, ing.qty, linePrice)
+                } else {
+                    BasketItem(existing.product, existing.qty, existing.basePrice + linePrice)
+                }
             }
-            (sum - homePart) * scale
         }
-    val budgetFactor = if (input.budget > 0 && rawSpent > 0 && rawSpent < input.budget * 0.98) {
-        input.budget / rawSpent
+        return basketAgg.values.toList() to homeAgg.values.toList()
+    }
+
+    val selectedStores = input.stores.ifEmpty { Catalog.stores }
+    val probeBasket = aggregate(1.0).first
+    val probeTotals = selectedStores.associateWith { store ->
+        probeBasket.sumOf { priceFor(it.basePrice, store, it.product) }
+    }
+    val maxSelected = probeTotals.values.maxOrNull() ?: 0.0
+    val budgetFactor = if (input.budget > 0 && maxSelected > 0) {
+        (input.budget / maxSelected).coerceIn(0.5, 3.0)
     } else 1.0
 
-    val basketAgg = LinkedHashMap<String, BasketItem>()
-    val homeAgg = LinkedHashMap<String, BasketItem>()
-    for (pm in planned) {
-        for (ing in pm.recipe.ingredients) {
-            val linePrice = ing.price * scale * budgetFactor
-            val atHome = ing.product in input.homeProducts
-            val target = if (atHome) homeAgg else basketAgg
-            val existing = target[ing.product]
-            target[ing.product] = if (existing == null) {
-                BasketItem(ing.product, ing.qty, linePrice)
-            } else {
-                BasketItem(existing.product, existing.qty, existing.basePrice + linePrice)
-            }
-        }
-    }
-    val basket = basketAgg.values.toList()
-    val atHome = homeAgg.values.toList()
+    val aggregated = aggregate(budgetFactor)
+    val basket = aggregated.first
+    val atHome = aggregated.second
 
+    val selectedTotals = selectedStores.associateWith { store ->
+        basket.sumOf { priceFor(it.basePrice, store, it.product) }
+    }
     val storeTotalsRaw = Catalog.stores.associateWith { store ->
         basket.sumOf { priceFor(it.basePrice, store, it.product) }
     }
@@ -147,11 +153,10 @@ fun buildPlan(input: PlanInput): PlanResult {
         .sortedBy { it.value }
         .map { it.key to (it.value * 100).roundToInt() / 100.0 }
 
-    val bestStore = input.stores.minByOrNull { storeTotalsRaw[it] ?: Double.MAX_VALUE }
-        ?: input.stores.firstOrNull()
+    val bestStore = selectedStores.minByOrNull { selectedTotals[it] ?: Double.MAX_VALUE }
         ?: Catalog.stores.first()
-    val total = (storeTotalsRaw[bestStore] ?: 0.0)
-    val baseline = storeTotalsRaw.values.average()
+    val total = (selectedTotals[bestStore] ?: 0.0)
+    val baseline = selectedTotals.values.average()
 
     val discountItems = basket.filter { hasDiscount(it.basePrice, bestStore, it.product) }.map { it.product }
     val portions = (people * chosenMeals.size * days.size).roundToInt()

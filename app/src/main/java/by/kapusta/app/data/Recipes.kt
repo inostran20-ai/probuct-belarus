@@ -873,6 +873,427 @@ object RecipeBook {
                 "Подавайте с щепоткой соли."
             ),
             tip = "Сварите яйца заранее — перекус за 30 секунд."
+        ),
+        Recipe(
+            id = "omelet_veggies",
+            imageUrl = "https://www.themealdb.com/images/media/meals/yvpuuy1511797244.jpg",
+            title = "Омлет с овощами и зеленью",
+            emoji = "🍳",
+            meal = Meal.BREAKFAST,
+            timeMin = 12,
+            kcal = 280,
+            appliances = setOf("Плита"),
+            diets = setOf("Вегетарианское", "Без мяса", "Больше белка", "Домашняя кухня", "Кето"),
+            styles = setOf("Быстро", "Одна сковородка"),
+            excludes = setOf("Помидоры"),
+            ingredients = listOf(
+                Ingredient("Яйца", "3 шт", 1.65, product = "Яйца", allergens = setOf("Яйца")),
+                Ingredient("Молоко", "60 мл", 0.35, product = "Молоко", allergens = setOf("Молоко")),
+                Ingredient("Помидор", "1 шт", 1.20, product = "Помидоры"),
+                Ingredient("Зелень", "0.5 пучка", 0.60, product = "Зелень")
+            ),
+            steps = listOf(
+                "Взбейте яйца с молоком и щепоткой соли.",
+                "Помидор нарежьте кубиками.",
+                "Вылейте яйца на разогретую сковороду.",
+                "Добавьте помидоры и зелень, готовьте под крышкой 3 минуты."
+            ),
+            tip = "Зелень добавляйте в конце — так омлет останется пышным."
+        ),
+        Recipe(
+            id = "oat_pancake",
+            imageUrl = "https://www.themealdb.com/images/media/meals/eqnf3p1779649407.jpg",
+            title = "Овсяноблин с сыром",
+            emoji = "🥞",
+            meal = Meal.BREAKFAST,
+            timeMin = 15,
+            kcal = 350,
+            appliances = setOf("Плита"),
+            diets = setOf("Вегетарианское", "Без мяса", "Больше белка", "Домашняя кухня"),
+            styles = setOf("Быстро"),
+            ingredients = listOf(
+                Ingredient("Овсянка", "40 г", 0.30, product = "Овсянка"),
+                Ingredient("Яйца", "2 шт", 1.10, product = "Яйца", allergens = setOf("Яйца")),
+                Ingredient("Молоко", "50 мл", 0.30, product = "Молоко", allergens = setOf("Молоко")),
+                Ingredient("Сыр", "30 г", 1.20, product = "Сыр", allergens = setOf("Молоко"))
+            ),
+            steps = listOf(
+                "Смешайте овсянку, яйца и молоко, дайте постоять 5 минут.",
+                "Вылейте на разогретую сковороду тонким слоем.",
+                "Когда низ схватится, посыпьте сыром и сложите пополам.",
+                "Обжарьте ещё минуту с каждой стороны."
+            ),
+            tip = "Овсянку можно смолоть в муку — блин будет нежнее."
+        ),
+        Recipe(
+            id = "egg_in_bread",
+            imageUrl = "https://www.themealdb.com/images/media/meals/47y6ii1765658818.jpg",
+            title = "Яичница в хлебе",
+            emoji = "🍞",
+            meal = Meal.BREAKFAST,
+            timeMin = 10,
+            kcal = 300,
+            appliances = setOf("Плита"),
+            diets = setOf("Вегетарианское", "Без мяса", "Больше белка", "Домашняя кухня"),
+            styles = setOf("Быстро", "Одна сковородка"),
+            ingredients = listOf(
+                Ingredient("Хлеб", "2 ломтика", 0.40, product = "Хлеб", allergens = setOf("Глютен")),
+                Ingredient("Яйца", "2 шт", 1.10, product = "Яйца", allergens = setOf("Яйца")),
+                Ingredient("Масло растительное", "10 мл", 0.15, product = "Масло растительное")
+            ),
+            steps = listOf(
+                "Вырежьте в ломтиках хлеба отверстие стаканом.",
+                "Разогрейте масло и положите хлеб на сковороду.",
+                "Вбейте по яйцу в каждое отверстие.",
+                "Жарьте 3 минуты, переверните и доведите до готовности."
+            ),
+            tip = "Вырезанный мякиш поджарьте рядом — это лучший бонус к завтраку."
+        ),
+        Recipe(
+            id = "rice_milk_kasha",
+            imageUrl = "https://www.themealdb.com/images/media/meals/hyk47c1762772689.jpg",
+            title = "Рисовая каша с яблоком",
+            emoji = "🍚",
+            meal = Meal.BREAKFAST,
+            timeMin = 25,
+            kcal = 320,
+            appliances = setOf("Плита"),
+            diets = setOf("Вегетарианское", "Без мяса", "Домашняя кухня"),
+            styles = setOf("Готовить впрок"),
+            ingredients = listOf(
+                Ingredient("Рис", "80 г", 0.40, product = "Рис"),
+                Ingredient("Молоко", "250 мл", 0.60, product = "Молоко", allergens = setOf("Молоко")),
+                Ingredient("Яблоко", "1 шт", 0.90, product = "Яблоки"),
+                Ingredient("Сахар", "10 г", 0.05, product = "Сахар")
+            ),
+            steps = listOf(
+                "Отварите рис до полуготовности.",
+                "Добавьте молоко, сахар и нарезанное яблоко.",
+                "Варите на слабом огне 10 минут, помешивая.",
+                "Дайте настояться под крышкой 5 минут."
+            ),
+            tip = "Каша густеет при остывании — на завтрак разбавьте молоком."
+        ),
+        Recipe(
+            id = "shchi",
+            imageUrl = "https://www.themealdb.com/images/media/meals/60oc3k1699009846.jpg",
+            title = "Щи с курицей",
+            emoji = "🍲",
+            meal = Meal.LUNCH,
+            timeMin = 40,
+            kcal = 310,
+            appliances = setOf("Плита"),
+            diets = setOf("Домашняя кухня", "Больше белка"),
+            styles = setOf("Готовить впрок", "Больше клетчатки"),
+            ingredients = listOf(
+                Ingredient("Курица", "200 г", 2.20, product = "Курица"),
+                Ingredient("Капуста", "300 г", 0.60, product = "Капуста"),
+                Ingredient("Картофель", "2 шт", 0.80, product = "Картофель"),
+                Ingredient("Морковь", "1 шт", 0.60, product = "Морковь"),
+                Ingredient("Лук", "1 шт", 0.30, product = "Лук")
+            ),
+            steps = listOf(
+                "Отварите курицу 20 минут, достаньте и разберите на волокна.",
+                "В бульон добавьте картофель, через 10 минут — капусту.",
+                "Обжарьте лук с морковью и отправьте в кастрюлю.",
+                "Верните курицу, варите ещё 5 минут."
+            ),
+            tip = "На второй день щи становятся только вкуснее."
+        ),
+        Recipe(
+            id = "goulash_mash",
+            imageUrl = "https://www.themealdb.com/images/media/meals/cyuhwp1764362103.jpg",
+            title = "Гуляш из фарша с пюре",
+            emoji = "🥘",
+            meal = Meal.LUNCH,
+            timeMin = 35,
+            kcal = 450,
+            appliances = setOf("Плита"),
+            diets = setOf("Домашняя кухня", "Больше белка"),
+            styles = setOf("Одна сковородка", "Готовить впрок"),
+            ingredients = listOf(
+                Ingredient("Фарш", "250 г", 3.20, product = "Фарш"),
+                Ingredient("Картофель", "3 шт", 1.20, product = "Картофель"),
+                Ingredient("Лук", "1 шт", 0.30, product = "Лук"),
+                Ingredient("Томатная паста", "2 ст. л.", 0.50, product = "Томатная паста"),
+                Ingredient("Масло растительное", "20 мл", 0.25, product = "Масло растительное")
+            ),
+            steps = listOf(
+                "Обжарьте лук, добавьте фарш и готовьте 7 минут.",
+                "Положите томатную пасту, влейте полстакана воды, тушите 15 минут.",
+                "Картофель отварите и разомните с маслом.",
+                "Подавайте гуляш поверх пюре."
+            ),
+            tip = "Тушите фарш подольше — соус станет насыщеннее."
+        ),
+        Recipe(
+            id = "buckwheat_mushroom",
+            imageUrl = "https://www.themealdb.com/images/media/meals/0r7y5n1782681336.jpg",
+            title = "Гречка с грибами и луком",
+            emoji = "🍄",
+            meal = Meal.LUNCH,
+            timeMin = 25,
+            kcal = 330,
+            appliances = setOf("Плита"),
+            diets = setOf("Вегетарианское", "Без мяса", "Домашняя кухня"),
+            styles = setOf("Быстро", "Больше клетчатки"),
+            ingredients = listOf(
+                Ingredient("Гречка", "100 г", 0.50, product = "Гречка"),
+                Ingredient("Грибы", "200 г", 2.00, product = "Грибы"),
+                Ingredient("Лук", "1 шт", 0.30, product = "Лук"),
+                Ingredient("Масло растительное", "20 мл", 0.25, product = "Масло растительное")
+            ),
+            steps = listOf(
+                "Отварите гречку до готовности.",
+                "Обжарьте лук, добавьте грибы и готовьте 10 минут.",
+                "Смешайте гречку с грибами, прогрейте пару минут."
+            ),
+            tip = "Не промывайте грибы — протрите влажной губкой, так они не наберут воду."
+        ),
+        Recipe(
+            id = "chicken_cream_rice",
+            imageUrl = "https://www.themealdb.com/images/media/meals/er4d081765186828.jpg",
+            title = "Курица в сливочном соусе с рисом",
+            emoji = "🍛",
+            meal = Meal.LUNCH,
+            timeMin = 30,
+            kcal = 480,
+            appliances = setOf("Плита"),
+            diets = setOf("Больше белка", "Домашняя кухня"),
+            styles = setOf("Одна сковородка", "Готовить впрок"),
+            ingredients = listOf(
+                Ingredient("Курица", "250 г", 2.60, product = "Курица"),
+                Ingredient("Рис", "100 г", 0.50, product = "Рис"),
+                Ingredient("Сметана", "100 г", 0.90, product = "Сметана", allergens = setOf("Молоко")),
+                Ingredient("Лук", "1 шт", 0.30, product = "Лук")
+            ),
+            steps = listOf(
+                "Обжарьте кусочки курицы до золотистого цвета.",
+                "Добавьте лук, через 5 минут — сметану и немного воды.",
+                "Тушите под крышкой 10 минут.",
+                "Подавайте с отварным рисом, полив соусом."
+            ),
+            tip = "Пара ложек соуса в рис — и гарнир уже не сухой."
+        ),
+        Recipe(
+            id = "mac_cheese",
+            imageUrl = "https://www.themealdb.com/images/media/meals/kpiu4t1782242131.jpg",
+            title = "Макароны с сыром",
+            emoji = "🧀",
+            meal = Meal.LUNCH,
+            timeMin = 20,
+            kcal = 430,
+            appliances = setOf("Плита"),
+            diets = setOf("Вегетарианское", "Без мяса", "Домашняя кухня"),
+            styles = setOf("Быстро", "Как из доставки"),
+            ingredients = listOf(
+                Ingredient("Макароны", "120 г", 0.60, product = "Макароны", allergens = setOf("Глютен")),
+                Ingredient("Сыр", "60 г", 2.40, product = "Сыр", allergens = setOf("Молоко")),
+                Ingredient("Молоко", "100 мл", 0.45, product = "Молоко", allergens = setOf("Молоко")),
+                Ingredient("Масло сливочное", "20 г", 0.50, product = "Масло сливочное", allergens = setOf("Молоко"))
+            ),
+            steps = listOf(
+                "Отварите макароны, сохраните полстакана воды от варки.",
+                "В кастрюле растопите масло, влейте молоко.",
+                "Добавьте тёртый сыр и размешивайте до однородного соуса.",
+                "Смешайте с макаронами, при необходимости добавьте воду от варки."
+            ),
+            tip = "Соус загустеет за минуту — не перегревайте, иначе сыр свернётся."
+        ),
+        Recipe(
+            id = "pelmeni_smetana",
+            imageUrl = "https://www.themealdb.com/images/media/meals/jbw8m11780155348.jpg",
+            title = "Пельмени со сметаной",
+            emoji = "🥟",
+            meal = Meal.DINNER,
+            timeMin = 15,
+            kcal = 480,
+            appliances = setOf("Плита"),
+            diets = setOf("Домашняя кухня", "Больше белка"),
+            styles = setOf("Быстро", "Как из доставки"),
+            ingredients = listOf(
+                Ingredient("Пельмени", "300 г", 3.50, product = "Пельмени", allergens = setOf("Глютен")),
+                Ingredient("Сметана", "50 г", 0.50, product = "Сметана", allergens = setOf("Молоко")),
+                Ingredient("Лук", "0.5 шт", 0.15, product = "Лук")
+            ),
+            steps = listOf(
+                "Вскипятите воду, подсолите.",
+                "Опустите пельмени и варите 7 минут после всплытия.",
+                "Обжарьте лук до золотистого цвета и добавьте в тарелку.",
+                "Подавайте со сметаной."
+            ),
+            tip = "Слитая вода от пельменей — отличный бульон для супа на завтра."
+        ),
+        Recipe(
+            id = "chicken_veggie_pan",
+            imageUrl = "https://www.themealdb.com/images/media/meals/cj56fs1762340001.jpg",
+            title = "Куриная грудка с капустой на сковороде",
+            emoji = "🍗",
+            meal = Meal.DINNER,
+            timeMin = 25,
+            kcal = 380,
+            appliances = setOf("Плита"),
+            diets = setOf("Больше белка", "Домашняя кухня", "Кето"),
+            styles = setOf("Быстро", "Одна сковородка"),
+            ingredients = listOf(
+                Ingredient("Курица", "250 г", 2.60, product = "Курица"),
+                Ingredient("Капуста", "300 г", 0.60, product = "Капуста"),
+                Ingredient("Морковь", "1 шт", 0.60, product = "Морковь"),
+                Ingredient("Масло растительное", "20 мл", 0.25, product = "Масло растительное")
+            ),
+            steps = listOf(
+                "Нарежьте грудку полосками, обжарьте 5 минут на сильном огне.",
+                "Добавьте нашинкованную капусту и морковь.",
+                "Тушите под крышкой 10 минут, посолите.",
+                "Приправьте перцем и подавайте сразу."
+            ),
+            tip = "Капуста даёт много сока — крышка в конце не нужна, дайте испариться."
+        ),
+        Recipe(
+            id = "pasta_tomato_cheese",
+            imageUrl = "https://www.themealdb.com/images/media/meals/sutysw1468247559.jpg",
+            title = "Паста с томатным соусом и сыром",
+            emoji = "🍝",
+            meal = Meal.DINNER,
+            timeMin = 20,
+            kcal = 420,
+            appliances = setOf("Плита"),
+            diets = setOf("Вегетарианское", "Без мяса", "Домашняя кухня"),
+            styles = setOf("Быстро", "Как из доставки"),
+            excludes = setOf("Помидоры"),
+            ingredients = listOf(
+                Ingredient("Макароны", "120 г", 0.60, product = "Макароны", allergens = setOf("Глютен")),
+                Ingredient("Томатная паста", "3 ст. л.", 0.70, product = "Томатная паста"),
+                Ingredient("Сыр", "40 г", 1.60, product = "Сыр", allergens = setOf("Молоко")),
+                Ingredient("Чеснок", "1 зубчик", 0.10, product = "Чеснок"),
+                Ingredient("Масло растительное", "15 мл", 0.20, product = "Масло растительное")
+            ),
+            steps = listOf(
+                "Отварите макароны.",
+                "На масле прогрейте чеснок, добавьте томатную пасту и полстакана воды.",
+                "Тушите соус 5 минут.",
+                "Смешайте с макаронами и посыпьте сыром."
+            ),
+            tip = "Щепотка сахара в соусе уберёт лишнюю кислоту томата."
+        ),
+        Recipe(
+            id = "lazy_vareniki",
+            imageUrl = "https://www.themealdb.com/images/media/meals/sfahy01763752319.jpg",
+            title = "Ленивые вареники из творога",
+            emoji = "🍥",
+            meal = Meal.DINNER,
+            timeMin = 20,
+            kcal = 360,
+            appliances = setOf("Плита"),
+            diets = setOf("Вегетарианское", "Без мяса", "Домашняя кухня"),
+            styles = setOf("Быстро", "Готовить впрок"),
+            ingredients = listOf(
+                Ingredient("Творог", "200 г", 1.90, product = "Творог", allergens = setOf("Молоко")),
+                Ingredient("Мука", "100 г", 0.20, product = "Мука", allergens = setOf("Глютен")),
+                Ingredient("Яйца", "1 шт", 0.55, product = "Яйца", allergens = setOf("Яйца")),
+                Ingredient("Сахар", "15 г", 0.08, product = "Сахар"),
+                Ingredient("Сметана", "30 г", 0.30, product = "Сметана", allergens = setOf("Молоко"))
+            ),
+            steps = listOf(
+                "Разотрите творог с яйцом и сахаром.",
+                "Добавьте муку, замесите мягкое тесто.",
+                "Скатайте колбаску, нарежьте на кусочки.",
+                "Отварите в подсоленной воде 3 минуты после всплытия, подавайте со сметаной."
+            ),
+            tip = "Лишние вареники можно заморозить — заготовка на неделю."
+        ),
+        Recipe(
+            id = "okroshka",
+            imageUrl = "https://www.themealdb.com/images/media/meals/93iok31766436070.jpg",
+            title = "Окрошка на кефире",
+            emoji = "🥣",
+            meal = Meal.LUNCH,
+            timeMin = 15,
+            kcal = 280,
+            appliances = setOf(),
+            diets = setOf("Домашняя кухня"),
+            styles = setOf("Быстро", "Больше клетчатки"),
+            ingredients = listOf(
+                Ingredient("Кефир", "400 мл", 1.20, product = "Кефир", allergens = setOf("Молоко")),
+                Ingredient("Огурцы", "2 шт", 1.80, product = "Огурцы"),
+                Ingredient("Яйца", "2 шт", 1.10, product = "Яйца", allergens = setOf("Яйца")),
+                Ingredient("Колбаса", "100 г", 1.50, product = "Колбаса"),
+                Ingredient("Зелень", "0.5 пучка", 0.60, product = "Зелень")
+            ),
+            steps = listOf(
+                "Сварите яйца вкрутую и остудите.",
+                "Нарежьте огурцы, яйца, колбасу и зелень.",
+                "Залейте кефиром, при необходимости разбавьте водой.",
+                "Посолите и охладите 10 минут."
+            ),
+            tip = "Без плиты: идеальный обед в жару, когда готовить не хочется."
+        ),
+        Recipe(
+            id = "cheese_bread",
+            imageUrl = "https://www.themealdb.com/images/media/meals/oal8x31764119345.jpg",
+            title = "Гренки с сыром",
+            emoji = "🥪",
+            meal = Meal.SNACK,
+            timeMin = 8,
+            kcal = 220,
+            appliances = setOf(),
+            diets = setOf("Вегетарианское", "Без мяса"),
+            styles = setOf("Быстро"),
+            ingredients = listOf(
+                Ingredient("Хлеб", "2 ломтика", 0.40, product = "Хлеб", allergens = setOf("Глютен")),
+                Ingredient("Сыр", "30 г", 1.20, product = "Сыр", allergens = setOf("Молоко"))
+            ),
+            steps = listOf(
+                "Подсушите хлеб в тостере или на сухой сковороде.",
+                "Посыпьте тёртым сыром, дайте ему подплавиться."
+            ),
+            tip = "Добавьте ломтик помидора — перекус станет сочнее."
+        ),
+        Recipe(
+            id = "honey_toast",
+            imageUrl = "https://www.themealdb.com/images/media/meals/iydbwy1763816111.jpg",
+            title = "Тост с мёдом и орехами",
+            emoji = "🍯",
+            meal = Meal.SNACK,
+            timeMin = 5,
+            kcal = 210,
+            appliances = setOf(),
+            diets = setOf("Вегетарианское", "Без мяса"),
+            styles = setOf("Быстро"),
+            excludes = setOf("Мед"),
+            ingredients = listOf(
+                Ingredient("Хлеб", "1 ломтик", 0.20, product = "Хлеб", allergens = setOf("Глютен")),
+                Ingredient("Мёд", "15 г", 0.40, product = "Мёд"),
+                Ingredient("Орехи", "20 г", 0.90, product = "Орехи", allergens = setOf("Орехи"))
+            ),
+            steps = listOf(
+                "Подсушите хлеб.",
+                "Смажьте мёдом и посыпьте рублеными орехами."
+            ),
+            tip = "Быстрые углеводы перед тренировкой — то, что нужно."
+        ),
+        Recipe(
+            id = "banana_oat_smoothie",
+            imageUrl = "https://www.themealdb.com/images/media/meals/pjbaq11784731571.jpg",
+            title = "Банановый смузи с овсянкой",
+            emoji = "🥤",
+            meal = Meal.SNACK,
+            timeMin = 5,
+            kcal = 240,
+            appliances = setOf(),
+            diets = setOf("Вегетарианское", "Без мяса", "Домашняя кухня"),
+            styles = setOf("Быстро"),
+            ingredients = listOf(
+                Ingredient("Банан", "1 шт", 0.70, product = "Бананы"),
+                Ingredient("Овсянка", "30 г", 0.25, product = "Овсянка"),
+                Ingredient("Молоко", "200 мл", 0.50, product = "Молоко", allergens = setOf("Молоко"))
+            ),
+            steps = listOf(
+                "Овсянку залейте молоком на 5 минут.",
+                "Взбейте с бананом до однородности.",
+                "Перелейте в стакан и пейте сразу."
+            ),
+            tip = "Замороженный банан сделает смузи холодным без льда."
         )
     )
 }
