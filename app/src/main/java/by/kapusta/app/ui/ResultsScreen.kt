@@ -100,6 +100,9 @@ fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) 
                     }
                 }
             }
+            if (plan.savingsTips.isNotEmpty()) {
+                item { SmartSavingsCard(plan) }
+            }
             items(plan.basket, key = { it.product }) { item ->
                 ShoppingRow(
                     name = item.product,
@@ -255,6 +258,48 @@ private fun RecipeCard(day: String, mealLabel: String, recipe: by.kapusta.app.da
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SmartSavingsCard(plan: PlanResult) {
+    val extra = plan.savingsTips.sumOf { it.saved }
+    Card(shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text("🧠 Умная экономия", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Отдельные продукты дешевле в других ваших магазинах:",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            plan.savingsTips.forEach { tip ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        Catalog.homeEmoji(tip.product) + " " + tip.product,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        "в «${tip.store}» −${"%.2f".format(tip.saved)} BYN",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Если взять эти продукты там — сэкономите ещё %.2f BYN 💰".format(extra),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }

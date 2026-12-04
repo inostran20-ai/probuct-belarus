@@ -56,6 +56,12 @@ data class BasketItem(
     val basePrice: Double
 )
 
+data class SavingTip(
+    val product: String,
+    val store: String,
+    val saved: Double
+)
+
 data class PlannedMeal(
     val day: String,
     val meal: Meal,
@@ -74,7 +80,8 @@ data class PlanResult(
     val budget: Double,
     val countCalories: Boolean,
     val storeTotals: List<Pair<String, Double>> = emptyList(),
-    val discountItems: List<String> = emptyList()
+    val discountItems: List<String> = emptyList(),
+    val savingsTips: List<SavingTip> = emptyList()
 ) {
     val savings: Double get() = (baseline - total).coerceAtLeast(0.0)
     val overBudget: Boolean get() = total > budget

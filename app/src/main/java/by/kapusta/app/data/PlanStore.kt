@@ -42,6 +42,17 @@ object PlanStore {
         plan.discountItems.forEach { discounts.put(it) }
         root.put("discountItems", discounts)
 
+        val tips = JSONArray()
+        plan.savingsTips.forEach { tip ->
+            tips.put(
+                JSONObject()
+                    .put("product", tip.product)
+                    .put("store", tip.store)
+                    .put("saved", tip.saved)
+            )
+        }
+        root.put("savingsTips", tips)
+
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY, root.toString()).apply()
     }
@@ -98,6 +109,15 @@ object PlanStore {
             discounts.add(discountsArr.getString(i))
         }
 
+        val tips = mutableListOf<SavingTip>()
+        val tipsArr = root.optJSONArray("savingsTips")
+        if (tipsArr != null) {
+            for (i in 0 until tipsArr.length()) {
+                val o = tipsArr.getJSONObject(i)
+                tips.add(SavingTip(o.getString("product"), o.getString("store"), o.getDouble("saved")))
+            }
+        }
+
         return PlanResult(
             meals = meals,
             basket = itemsFromJson(root.getJSONArray("basket")),
@@ -110,7 +130,8 @@ object PlanStore {
             budget = root.getDouble("budget"),
             countCalories = root.getBoolean("countCalories"),
             storeTotals = totals,
-            discountItems = discounts
+            discountItems = discounts,
+            savingsTips = tips
         )
     }
 }

@@ -7,6 +7,7 @@ import by.kapusta.app.data.PlanInput
 import by.kapusta.app.data.PlanResult
 import by.kapusta.app.data.PlannedMeal
 import by.kapusta.app.data.Recipe
+import by.kapusta.app.data.SavingTip
 import by.kapusta.app.data.RecipeBook
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -66,6 +67,9 @@ fun buildPlan(input: PlanInput): PlanResult {
     val days = input.days.ifEmpty { listOf("Пн") }
 
     val pool = filterRecipes(input)
+    val selectedStores = input.stores.ifEmpty { Catalog.stores }
+    val promoStore = selectedStores.minByOrNull { Catalog.storeFactor[it] ?: 1.0 } ?: Catalog.stores.first()
+    fun promoCost(r: Recipe) = r.ingredients.sumOf { priceFor(it.price, promoStore, it.product) }
     val seed = stableHash(input.stores.joinToString(), input.diet, input.style, input.budget.roundToInt().toString())
     var cursor = Math.floorMod(seed, max(1, pool.size))
 
@@ -73,7 +77,10 @@ fun buildPlan(input: PlanInput): PlanResult {
     val usedIds = mutableSetOf<String>()
     for (day in days) {
         for (meal in chosenMeals) {
-            val candidates = pool.filter { it.meal == meal }.ifEmpty { pool }
+            val candidates = pool
+                .filter { it.meal == meal }
+                .ifEmpty { pool }
+                .sortedBy { promoCost(it) }
             if (candidates.isEmpty()) continue
             var pick = candidates[cursor % candidates.size]
             var tries = 0
@@ -103,7 +110,7 @@ fun buildPlan(input: PlanInput): PlanResult {
                 .ifEmpty { pool }
                 .filter { it.id !in usedIds }
                 .filter { recipeCost(it) <= remaining }
-            val pick = candidates.minByOrNull { recipeCost(it) } ?: break
+            val pick = candidates.minByOrNull { promoCost(it) } ?: break
             usedIds.add(pick.id)
             planned.add(PlannedMeal(days[rotation % days.size], meal, pick))
             rotation++
@@ -129,7 +136,6 @@ fun buildPlan(input: PlanInput): PlanResult {
         return basketAgg.values.toList() to homeAgg.values.toList()
     }
 
-    val selectedStores = input.stores.ifEmpty { Catalog.stores }
     val probeBasket = aggregate(1.0).first
     val probeTotals = selectedStores.associateWith { store ->
         probeBasket.sumOf { priceFor(it.basePrice, store, it.product) }
@@ -159,6 +165,19 @@ fun buildPlan(input: PlanInput): PlanResult {
     val baseline = selectedTotals.values.average()
 
     val discountItems = basket.filter { hasDiscount(it.basePrice, bestStore, it.product) }.map { it.product }
+
+    val savingsTips = basket.mapNotNull { item ->
+        val herePrice = priceFor(item.basePrice, bestStore, item.product)
+        val alt = selectedStores
+            .filter { it != bestStore }
+            .map { store -> store to priceFor(item.basePrice, store, item.product) }
+            .minByOrNull { it.second }
+        if (alt != null && herePrice - alt.second >= 0.25) {
+            SavingTip(item.product, alt.first, (herePrice - alt.second).let { (it * 100).roundToInt() / 100.0 })
+        } else null
+    }
+        .sortedByDescending { it.saved }
+        .take(8)
     val portions = (people * chosenMeals.size * days.size).roundToInt()
     val perPortion = if (portions > 0) total / portions else 0.0
 
@@ -174,6 +193,7 @@ fun buildPlan(input: PlanInput): PlanResult {
         budget = input.budget,
         countCalories = input.countCalories,
         storeTotals = storeTotals,
-        discountItems = discountItems
+        discountItems = discountItems,
+        savingsTips = savingsTips
     )
 }
