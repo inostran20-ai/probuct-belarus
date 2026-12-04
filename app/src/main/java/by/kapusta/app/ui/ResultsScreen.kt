@@ -1,6 +1,7 @@
 package by.kapusta.app.ui
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,8 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -89,7 +88,10 @@ fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) 
             }
         } else {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.ShoppingCart, contentDescription = null)
                         Spacer(Modifier.width(10.dp))
@@ -124,7 +126,11 @@ fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) 
                 }
             }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
                     Column(Modifier.padding(16.dp)) {
                         Text("Итого в магазине «${plan.store}»", fontWeight = FontWeight.SemiBold)
                         Text(byn(plan.total), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
@@ -133,7 +139,11 @@ fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) 
             }
         }
         item {
-            Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = onRestart,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
                 Text("Начать заново 🔁")
             }
         }
@@ -144,35 +154,34 @@ fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) 
 private fun SavingsCard(plan: PlanResult) {
     Card(
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Brush.horizontalGradient(listOf(Color(0xFFFF7A45), Color(0xFFE14D1F))))
                 .padding(20.dp)
         ) {
             Text(
                 if (plan.savings > 0.5) "Вы экономите 💰" else "Цены подобраны честно 🤝",
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 if (plan.savings > 0.5) byn(plan.savings) + " в неделю" else byn(plan.total) + " в неделю",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Black,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onPrimary
             )
             Spacer(Modifier.height(6.dp))
             val overNote = if (plan.overBudget) " (чуть выше бюджета — можно убрать перекус)" else ""
             Text(
                 "Средняя цена по магазинам: ${byn(plan.baseline)}$overNote",
-                color = Color.White.copy(alpha = 0.9f),
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                 style = MaterialTheme.typography.bodySmall
             )
             Text(
                 "Одна порция: ${byn(plan.perPortion)} · бюджет ${plan.budget.toInt()} BYN",
-                color = Color.White.copy(alpha = 0.9f),
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -186,6 +195,7 @@ private fun RecipeCard(day: String, mealLabel: String, recipe: by.kapusta.app.da
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize()
@@ -196,7 +206,7 @@ private fun RecipeCard(day: String, mealLabel: String, recipe: by.kapusta.app.da
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(150.dp)
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFFFD9B8), Color(0xFFF7B267)))),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 if (recipe.imageUrl != null) {
@@ -265,7 +275,11 @@ private fun RecipeCard(day: String, mealLabel: String, recipe: by.kapusta.app.da
 @Composable
 private fun SmartSavingsCard(plan: PlanResult) {
     val extra = plan.savingsTips.sumOf { it.saved }
-    Card(shape = RoundedCornerShape(20.dp)) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
         Column(Modifier.padding(16.dp)) {
             Text("🧠 Умная экономия", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             Text(
@@ -306,7 +320,11 @@ private fun SmartSavingsCard(plan: PlanResult) {
 
 @Composable
 private fun PriceSearchCard(plan: PlanResult) {
-    Card(shape = RoundedCornerShape(20.dp)) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
         Column(Modifier.padding(16.dp)) {
             Text("🔍 Поиск цен по магазинам", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
@@ -359,7 +377,11 @@ private fun PriceSearchCard(plan: PlanResult) {
 @Composable
 private fun ShoppingRow(name: String, qty: String, price: Double?, promo: Boolean = false) {
     var checked by remember(name) { mutableStateOf(false) }
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()

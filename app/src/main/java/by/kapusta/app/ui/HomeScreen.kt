@@ -2,7 +2,7 @@ package by.kapusta.app.ui
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,8 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,8 +57,15 @@ fun HomeScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("🥬", style = MaterialTheme.typography.displayLarge)
-        Spacer(Modifier.height(8.dp))
+        Box(
+            modifier = Modifier
+                .size(84.dp)
+                .clip(RoundedCornerShape(28.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("\ud83e\udd6c", style = MaterialTheme.typography.displayLarge)
+        }
+        Spacer(Modifier.height(10.dp))
         Text(
             "Капуста BY",
             style = MaterialTheme.typography.headlineLarge,
@@ -71,146 +77,87 @@ fun HomeScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(28.dp))
 
-        ActionCard(
-            emoji = "🛒",
+        FilledActionCard(
+            emoji = "\ud83d\uded2",
             title = "Подобрать",
             subtitle = "план питания под ваш бюджет",
-            gradient = listOf(Color(0xFFFF7A45), Color(0xFFE14D1F)),
             onClick = onPick
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SmallActionCard(
-                modifier = Modifier.weight(1f),
-                emoji = "🍳",
-                title = "Рецепты",
-                subtitle = if (hasSavedPlan) "ваш последний подбор" else "нет подбора",
-                gradient = listOf(Color(0xFFFFB648), Color(0xFFF08A24)),
+            Card(
+                onClick = onSavedRecipes,
                 enabled = hasSavedPlan,
-                onClick = onSavedRecipes
-            )
-            SmallActionCard(
-                modifier = Modifier.weight(1f),
-                emoji = "🧾",
-                title = "Покупки",
-                subtitle = if (hasSavedPlan) "список к покупке" else "нет подбора",
-                gradient = listOf(Color(0xFF2AB7A9), Color(0xFF0E7C6B)),
-                enabled = hasSavedPlan,
-                onClick = onSavedPurchases
-            )
-        }
-        Spacer(Modifier.height(16.dp))
-        ActionCard(
-            emoji = "💬",
-            title = "Поддержка",
-            subtitle = "crypto · market",
-            gradient = listOf(Color(0xFF2AB7A9), Color(0xFF0E7C6B)),
-            onClick = onSupport
-        )
-        Spacer(Modifier.height(16.dp))
-        ActionCard(
-            emoji = "✨",
-            title = "Скоро...",
-            subtitle = "что-то новенькое",
-            gradient = listOf(Color(0xFFC7CCC7), Color(0xFFAEB4AE)),
-            enabled = false,
-            onClick = {}
-        )
-    }
-}
-
-@Composable
-private fun ActionCard(
-    emoji: String,
-    title: String,
-    subtitle: String,
-    gradient: List<Color>,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    val alpha = if (enabled) 1f else 0.55f
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(96.dp)
-            .alpha(alpha)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.horizontalGradient(gradient))
-                .clickable(enabled = enabled, onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(emoji, style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.size(14.dp))
-                Column {
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .weight(1f)
+                    .alpha(if (hasSavedPlan) 1f else 0.55f)
+            ) {
+                Column(Modifier.padding(14.dp)) {
+                    TintedBadge("\ud83c\udf73", MaterialTheme.colorScheme.primaryContainer, size = 42.dp)
+                    Spacer(Modifier.height(10.dp))
                     Text(
-                        title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        "Рецепты",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.85f)
+                        if (hasSavedPlan) "ваш последний подбор" else "нет подбора",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Card(
+                onClick = onSavedPurchases,
+                enabled = hasSavedPlan,
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .weight(1f)
+                    .alpha(if (hasSavedPlan) 1f else 0.55f)
+            ) {
+                Column(Modifier.padding(14.dp)) {
+                    TintedBadge("\ud83e\uddfe", MaterialTheme.colorScheme.secondaryContainer, size = 42.dp)
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Покупки",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (hasSavedPlan) "список к покупке" else "нет подбора",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SmallActionCard(
-    modifier: Modifier,
-    emoji: String,
-    title: String,
-    subtitle: String,
-    gradient: List<Color>,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    val alpha = if (enabled) 1f else 0.55f
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        modifier = modifier
-            .height(110.dp)
-            .alpha(alpha)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(gradient))
-                .clickable(enabled = enabled, onClick = onClick)
-                .padding(12.dp)
-        ) {
-            Column {
-                Text(emoji, style = MaterialTheme.typography.headlineSmall)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.85f)
-                )
-            }
-        }
+        Spacer(Modifier.height(14.dp))
+        OutlinedActionCard(
+            emoji = "\ud83d\udcac",
+            title = "Поддержка",
+            subtitle = "crypto \u00b7 market",
+            badgeContainer = MaterialTheme.colorScheme.secondaryContainer,
+            onClick = onSupport
+        )
+        Spacer(Modifier.height(14.dp))
+        OutlinedActionCard(
+            emoji = "\u2728",
+            title = "Скоро...",
+            subtitle = "что-то новенькое",
+            badgeContainer = MaterialTheme.colorScheme.surfaceVariant,
+            enabled = false,
+            onClick = {}
+        )
     }
 }
 
@@ -243,21 +190,21 @@ fun SupportScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         if (tab == 0) {
             SupportLinkCard(
-                emoji = "🤖",
+                emoji = "\ud83e\udd16",
                 title = "Чек в CryptoBot",
                 subtitle = "Проверка и оплата через Telegram-бота",
                 onClick = { open("https://t.me/send?start=IV57a6q8FBkN") }
             )
             Spacer(Modifier.height(12.dp))
             SupportLinkCard(
-                emoji = "🚀",
+                emoji = "\ud83d\ude80",
                 title = "Чек в xRocket",
                 subtitle = "Оплата через xRocket Telegram",
                 onClick = { open("https://t.me/xrocket?start=inv_9Mmq1HbRzQtCOnb") }
             )
         } else {
             SupportLinkCard(
-                emoji = "🛍️",
+                emoji = "\ud83d\udecd\ufe0f",
                 title = "Товар в TG-маркете",
                 subtitle = "Открыть страницу товара в Telegram",
                 onClick = { open("https://t.me/happvpnsbot?start=item_683545") }
@@ -265,7 +212,7 @@ fun SupportScreen(onBack: () -> Unit) {
         }
         Spacer(Modifier.height(24.dp))
         Text(
-            "Мы рядом: если что-то не работает — напишите нам в Telegram. 💚",
+            "Мы рядом: если что-то не работает — напишите нам в Telegram. \ud83d\udc9a",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -274,27 +221,11 @@ fun SupportScreen(onBack: () -> Unit) {
 
 @Composable
 private fun SupportLinkCard(emoji: String, title: String, subtitle: String, onClick: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier.padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(emoji, style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.size(14.dp))
-            Column {
-                Text(title, fontWeight = FontWeight.Bold)
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
+    OutlinedActionCard(
+        emoji = emoji,
+        title = title,
+        subtitle = subtitle,
+        badgeContainer = MaterialTheme.colorScheme.primaryContainer,
+        onClick = onClick
+    )
 }

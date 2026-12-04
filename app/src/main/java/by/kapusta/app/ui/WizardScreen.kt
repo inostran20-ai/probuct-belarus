@@ -1,6 +1,10 @@
 package by.kapusta.app.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -134,7 +140,11 @@ fun WizardScreen(state: WizardState, onBack: () -> Unit, onStart: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
             if (state.step > 0) {
-                OutlinedButton(onClick = { state.step-- }, modifier = Modifier.weight(1f)) {
+                OutlinedButton(
+                    onClick = { state.step-- },
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.weight(1f).height(52.dp)
+                ) {
                     Text("Назад")
                 }
                 Spacer(Modifier.width(12.dp))
@@ -142,7 +152,8 @@ fun WizardScreen(state: WizardState, onBack: () -> Unit, onStart: () -> Unit) {
             Button(
                 onClick = { if (state.step == STEP_COUNT - 1) onStart() else state.step++ },
                 enabled = canContinue,
-                modifier = Modifier.weight(1f)
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.weight(1f).height(52.dp)
             ) {
                 Text(if (state.step == STEP_COUNT - 1) "Подобрать! 🥬" else "Далее")
             }
@@ -197,22 +208,48 @@ private fun PeopleStep(state: WizardState) {
 @Composable
 private fun StepperRow(label: String, value: Int, onChange: (Int) -> Unit) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(label, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-            IconButton(onClick = { if (value > 0) onChange(value - 1) }) {
-                Text("−", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            }
-            Text("$value", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            IconButton(onClick = { if (value < 9) onChange(value + 1) }) {
-                Icon(Icons.Filled.Add, contentDescription = "Больше")
-            }
+            StepCircleButton(symbol = "−", enabled = value > 0) { if (value > 0) onChange(value - 1) }
+            Text(
+                "$value",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            StepCircleButton(symbol = "+", enabled = value < 9) { if (value < 9) onChange(value + 1) }
         }
+    }
+}
+
+@Composable
+private fun StepCircleButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(
+                if (enabled) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceVariant
+            )
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            symbol,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (enabled) MaterialTheme.colorScheme.onPrimaryContainer
+            else MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -334,21 +371,51 @@ private fun BigChoiceCard(
 ) {
     Card(
         onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.outlineVariant
         ),
         modifier = modifier.height(140.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(emoji, style = MaterialTheme.typography.headlineMedium)
-            Spacer(Modifier.height(6.dp))
-            Text(title, fontWeight = FontWeight.Bold)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.fillMaxSize()) {
+            if (selected) {
+                CheckBadge(Modifier.align(Alignment.TopEnd).padding(8.dp))
+            }
+            Column(
+                modifier = Modifier.fillMaxSize().padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(emoji, style = MaterialTheme.typography.headlineMedium)
+                Spacer(Modifier.height(6.dp))
+                Text(title, fontWeight = FontWeight.Bold)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
+    }
+}
+
+@Composable
+private fun CheckBadge(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Filled.Check,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(14.dp)
+        )
     }
 }
 
@@ -469,7 +536,11 @@ private fun BudgetStep(state: WizardState) {
         }.getOrNull()
     }
 
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
         Column(Modifier.padding(16.dp)) {
             Text("Проверка цен по вашим магазинам 🛒", fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
@@ -531,8 +602,16 @@ private fun SummaryStep(state: WizardState) {
         add("🏠 Дома есть: ${state.home.joinToString().ifEmpty { "почти ничего" }}")
         add("💰 Бюджет: ${state.budget.toInt()} BYN")
     }
-    lines.forEach { line ->
-        Text(line, modifier = Modifier.padding(vertical = 4.dp))
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            lines.forEach { line ->
+                Text(line, modifier = Modifier.padding(vertical = 4.dp))
+            }
+        }
     }
     Spacer(Modifier.height(8.dp))
     Text(
@@ -561,47 +640,75 @@ private fun OptionGrid(
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceVariant
+                            else MaterialTheme.colorScheme.surface
+                        ),
+                        border = BorderStroke(
+                            width = if (isSelected) 1.5.dp else 1.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outlineVariant
                         ),
                         modifier = Modifier
                             .weight(1f)
                             .padding(4.dp)
-                            .heightIn(min = if (iconAboveText) 96.dp else 64.dp)
+                            .heightIn(min = if (iconAboveText) 104.dp else 60.dp)
                     ) {
-                        if (iconAboveText) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(emoji, style = MaterialTheme.typography.headlineSmall)
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    textAlign = TextAlign.Center
+                        Box(Modifier.fillMaxSize()) {
+                            if (isSelected) {
+                                CheckBadge(
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(6.dp)
                                 )
                             }
-                        } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(emoji, style = MaterialTheme.typography.titleMedium)
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (isSelected) {
-                                    Icon(
-                                        Icons.Filled.Check,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp)
+                            if (iconAboveText) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize().padding(vertical = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isSelected) MaterialTheme.colorScheme.surface
+                                                else MaterialTheme.colorScheme.primaryContainer
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(emoji, style = MaterialTheme.typography.headlineSmall)
+                                    }
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isSelected) MaterialTheme.colorScheme.surface
+                                                else MaterialTheme.colorScheme.primaryContainer
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(emoji, style = MaterialTheme.typography.titleMedium)
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        label,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
