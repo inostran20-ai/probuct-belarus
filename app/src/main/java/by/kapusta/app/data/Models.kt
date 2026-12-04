@@ -71,7 +71,9 @@ data class PlanResult(
     val perPortion: Double,
     val portions: Int,
     val budget: Double,
-    val countCalories: Boolean
+    val countCalories: Boolean,
+    val storeTotals: List<Pair<String, Double>> = emptyList(),
+    val discountItems: List<String> = emptyList()
 ) {
     val savings: Double get() = (baseline - total).coerceAtLeast(0.0)
     val overBudget: Boolean get() = total > budget

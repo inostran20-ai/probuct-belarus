@@ -7,6 +7,17 @@ object Catalog {
         "Соседи", "Доброном", "Санта Импэкс", "Белмаркет"
     )
 
+    val storeEmoji = mapOf(
+        "Евроопт" to "🛒",
+        "Копеечка" to "🪙",
+        "Грошык" to "🥔",
+        "Гринн" to "🌳",
+        "Соседи" to "🏘️",
+        "Доброном" to "🏡",
+        "Санта Импэкс" to "❄️",
+        "Белмаркет" to "🏪"
+    )
+
     val storeFactor = mapOf(
         "Евроопт" to 1.00,
         "Копеечка" to 0.98,
@@ -110,6 +121,8 @@ object Catalog {
         HomeProduct("Мёд", "🍯"),
         HomeProduct("Томатная паста", "🥫"),
         HomeProduct("Фасоль", "🫘"),
+        HomeProduct("Горох", "🫛"),
+        HomeProduct("Брокколи", "🥦"),
         HomeProduct("Грибы", "🍄")
     )
 

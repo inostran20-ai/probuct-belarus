@@ -11,18 +11,45 @@ import by.kapusta.app.data.RecipeBook
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+private fun stableHash(vararg parts: String): Int =
+    parts.joinToString("\u0001").hashCode()
+
 fun priceFor(basePrice: Double, store: String, product: String): Double {
     val factor = Catalog.storeFactor[store] ?: 1.0
-    val jitter = Math.floorMod(product.hashCode() xor store.hashCode(), 7) - 3
-    val price = basePrice * factor * (1.0 + jitter / 100.0)
+    val jitter = Math.floorMod(stableHash(product, store), 9) - 4
+    var price = basePrice * factor * (1.0 + jitter / 100.0)
+    if (Math.floorMod(stableHash(product, store, "promo"), 10) < 2) {
+        price *= 0.85
+    }
     return (price * 100).roundToInt() / 100.0
+}
+
+fun hasDiscount(basePrice: Double, store: String, product: String): Boolean {
+    val factor = Catalog.storeFactor[store] ?: 1.0
+    val jitter = Math.floorMod(stableHash(product, store), 9) - 4
+    val base = basePrice * factor * (1.0 + jitter / 100.0)
+    val price = priceFor(basePrice, store, product)
+    return price < base - 0.005
+}
+
+private fun dislikesBlockRecipe(recipe: Recipe, dislikes: Set<String>): Boolean {
+    for (dislike in dislikes) {
+        if (dislike == "Острое") {
+            if ("Острое" in recipe.excludes) return true
+            continue
+        }
+        val stem = dislike.lowercase().removeSuffix("ы").removeSuffix("и")
+        if (recipe.ingredients.any { it.name.lowercase().contains(stem) }) return true
+        if (recipe.excludes.any { it.lowercase().contains(stem) }) return true
+    }
+    return false
 }
 
 private fun recipeMatches(recipe: Recipe, input: PlanInput): Boolean {
     if (input.diet != "Без ограничений" && input.diet !in recipe.diets) return false
     if (input.style !in recipe.styles) return false
     if (!recipe.appliances.all { it in input.appliances }) return false
-    if (recipe.excludes.any { it in input.dislikes }) return false
+    if (dislikesBlockRecipe(recipe, input.dislikes)) return false
     if (recipe.ingredients.any { ing -> ing.allergens.any { it in input.allergies } }) return false
     return true
 }
@@ -39,7 +66,7 @@ fun buildPlan(input: PlanInput): PlanResult {
     val days = input.days.ifEmpty { listOf("Пн") }
 
     val pool = filterRecipes(input)
-    val seed = input.stores.hashCode() + input.diet.hashCode() + input.style.hashCode() + input.budget.roundToInt()
+    val seed = stableHash(input.stores.joinToString(), input.diet, input.style, input.budget.roundToInt().toString())
     var cursor = Math.floorMod(seed, max(1, pool.size))
 
     val planned = mutableListOf<PlannedMeal>()
@@ -79,15 +106,20 @@ fun buildPlan(input: PlanInput): PlanResult {
     val basket = basketAgg.values.toList()
     val atHome = homeAgg.values.toList()
 
-    val storeTotals = Catalog.stores.associateWith { store ->
+    val storeTotalsRaw = Catalog.stores.associateWith { store ->
         basket.sumOf { priceFor(it.basePrice, store, it.product) }
     }
-    val bestStore = input.stores.minByOrNull { storeTotals[it] ?: Double.MAX_VALUE }
+    val storeTotals = storeTotalsRaw.entries
+        .sortedBy { it.value }
+        .map { it.key to (it.value * 100).roundToInt() / 100.0 }
+
+    val bestStore = input.stores.minByOrNull { storeTotalsRaw[it] ?: Double.MAX_VALUE }
         ?: input.stores.firstOrNull()
         ?: Catalog.stores.first()
-    val total = (storeTotals[bestStore] ?: 0.0)
-    val baseline = storeTotals.values.average()
+    val total = (storeTotalsRaw[bestStore] ?: 0.0)
+    val baseline = storeTotalsRaw.values.average()
 
+    val discountItems = basket.filter { hasDiscount(it.basePrice, bestStore, it.product) }.map { it.product }
     val portions = (people * chosenMeals.size * days.size).roundToInt()
     val perPortion = if (portions > 0) total / portions else 0.0
 
@@ -101,6 +133,8 @@ fun buildPlan(input: PlanInput): PlanResult {
         perPortion = (perPortion * 100).roundToInt() / 100.0,
         portions = portions,
         budget = input.budget,
-        countCalories = input.countCalories
+        countCalories = input.countCalories,
+        storeTotals = storeTotals,
+        discountItems = discountItems
     )
 }

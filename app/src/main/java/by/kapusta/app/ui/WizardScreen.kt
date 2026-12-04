@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -14,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -42,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import by.kapusta.app.data.Catalog
 import by.kapusta.app.data.Meal
@@ -165,7 +168,12 @@ private fun stepTitle(step: Int): String = when (step) {
 private fun StoresStep(state: WizardState) {
     Text("Выберите, где обычно закупаетесь — мы посчитаем цены там.", style = MaterialTheme.typography.bodyMedium)
     Spacer(Modifier.height(12.dp))
-    FlowChips(items = Catalog.stores, selected = state.stores) { store ->
+    OptionGrid(
+        items = Catalog.stores.map { it to (Catalog.storeEmoji[it] ?: "🏪") },
+        selected = state.stores,
+        columns = 2,
+        iconAboveText = true
+    ) { store ->
         state.stores = if (store in state.stores) state.stores - store else state.stores + store
     }
 }
@@ -227,23 +235,54 @@ private fun MealsStep(state: WizardState) {
 private fun DaysStep(state: WizardState) {
     Text("В какие дни будете готовить по плану?", style = MaterialTheme.typography.bodyMedium)
     Spacer(Modifier.height(12.dp))
-    FlowChips(items = Catalog.weekDays, selected = state.days) { day ->
-        state.days = if (day in state.days) state.days - day else state.days + day
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Catalog.weekDays.forEach { day ->
+            val isSelected = day in state.days
+            FilterChip(
+                selected = isSelected,
+                onClick = {
+                    state.days = if (isSelected) state.days - day else state.days + day
+                },
+                label = {
+                    Text(day, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 1.dp)
+            )
+        }
     }
+    Spacer(Modifier.height(10.dp))
+    Text(
+        "Выбрано: ${state.days.size} из 7",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
 private fun AppliancesStep(state: WizardState) {
-    Text("Отметьте технику — под неё подберём рецепты.", style = MaterialTheme.typography.bodyMedium)
+    Text("Какая техника есть на кухне? Под неё подберём рецепты.", style = MaterialTheme.typography.bodyMedium)
     Spacer(Modifier.height(12.dp))
-    FlowChips(items = Catalog.appliances.map { it.first }, selected = state.appliances, emojis = Catalog.appliances.toMap()) { item ->
+    OptionGrid(
+        items = Catalog.appliances.map { it.first to it.second },
+        selected = state.appliances,
+        columns = 2,
+        iconAboveText = true
+    ) { item ->
         state.appliances = if (item in state.appliances) state.appliances - item else state.appliances + item
     }
 }
 
 @Composable
 private fun DietStep(state: WizardState) {
-    FlowChips(items = Catalog.diets.map { it.first }, selected = setOfNotNull(state.diet), emojis = Catalog.diets.toMap()) { item ->
+    Text("Как питаетесь? Подберём рецепты под ваш режим.", style = MaterialTheme.typography.bodyMedium)
+    Spacer(Modifier.height(12.dp))
+    OptionGrid(
+        items = Catalog.diets.map { it.first to it.second },
+        selected = setOfNotNull(state.diet),
+        columns = 2
+    ) { item ->
         state.diet = if (state.diet == item) null else item
     }
 }
@@ -252,7 +291,11 @@ private fun DietStep(state: WizardState) {
 private fun StyleStep(state: WizardState) {
     Text("Какой формат готовки вам ближе?", style = MaterialTheme.typography.bodyMedium)
     Spacer(Modifier.height(12.dp))
-    FlowChips(items = Catalog.styles.map { it.first }, selected = setOfNotNull(state.style), emojis = Catalog.styles.toMap()) { item ->
+    OptionGrid(
+        items = Catalog.styles.map { it.first to it.second },
+        selected = setOfNotNull(state.style),
+        columns = 2
+    ) { item ->
         state.style = if (state.style == item) null else item
     }
 }
@@ -311,7 +354,11 @@ private fun BigChoiceCard(
 private fun AllergiesStep(state: WizardState) {
     Text("Отметьте то, что нельзя. Если аллергии нет — просто идём дальше.", style = MaterialTheme.typography.bodyMedium)
     Spacer(Modifier.height(12.dp))
-    FlowChips(items = Catalog.allergies.map { it.first }, selected = state.allergies, emojis = Catalog.allergies.toMap()) { item ->
+    OptionGrid(
+        items = Catalog.allergies.map { it.first to it.second },
+        selected = state.allergies,
+        columns = 2
+    ) { item ->
         state.allergies = if (item in state.allergies) state.allergies - item else state.allergies + item
     }
 }
@@ -320,7 +367,11 @@ private fun AllergiesStep(state: WizardState) {
 private fun DislikesStep(state: WizardState) {
     Text("Мы не предложим рецепты с этими продуктами. 🙅", style = MaterialTheme.typography.bodyMedium)
     Spacer(Modifier.height(12.dp))
-    FlowChips(items = Catalog.dislikes.map { it.first }, selected = state.dislikes, emojis = Catalog.dislikes.toMap()) { item ->
+    OptionGrid(
+        items = Catalog.dislikes.map { it.first to it.second },
+        selected = state.dislikes,
+        columns = 2
+    ) { item ->
         state.dislikes = if (item in state.dislikes) state.dislikes - item else state.dislikes + item
     }
 }
@@ -427,24 +478,72 @@ private fun SummaryStep(state: WizardState) {
 }
 
 @Composable
-private fun FlowChips(
-    items: List<String>,
+private fun OptionGrid(
+    items: List<Pair<String, String>>,
     selected: Set<String>,
-    emojis: Map<String, String> = emptyMap(),
+    columns: Int = 2,
+    iconAboveText: Boolean = false,
     onToggle: (String) -> Unit
 ) {
-    Column {
-        items.chunked(3).forEach { rowItems ->
-            Row {
-                rowItems.forEach { item ->
-                    val isSelected = item in selected
-                    val label = emojis[item]?.let { "$it $item" } ?: item
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { onToggle(item) },
-                        label = { Text(label) },
-                        modifier = Modifier.padding(end = 8.dp, bottom = 8.dp)
-                    )
+    items.chunked(columns).forEach { rowItems ->
+        Row(modifier = Modifier.fillMaxWidth()) {
+            repeat(columns) { index ->
+                if (index < rowItems.size) {
+                    val (label, emoji) = rowItems[index]
+                    val isSelected = label in selected
+                    Card(
+                        onClick = { onToggle(label) },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(4.dp)
+                            .heightIn(min = if (iconAboveText) 96.dp else 64.dp)
+                    ) {
+                        if (iconAboveText) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(emoji, style = MaterialTheme.typography.headlineSmall)
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(emoji, style = MaterialTheme.typography.titleMedium)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (isSelected) {
+                                    Icon(
+                                        Icons.Filled.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
             }
         }

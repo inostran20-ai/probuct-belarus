@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
@@ -75,6 +73,7 @@ fun ResultsScreen(plan: PlanResult, onRestart: () -> Unit) {
             }
         }
         item { SavingsCard(plan) }
+        item { PriceSearchCard(plan) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("Рецепты 🍳") })
@@ -99,7 +98,12 @@ fun ResultsScreen(plan: PlanResult, onRestart: () -> Unit) {
                 }
             }
             items(plan.basket, key = { it.product }) { item ->
-                ShoppingRow(name = item.product, qty = item.qty, price = priceFor(item.basePrice, plan.store, item.product))
+                ShoppingRow(
+                    name = item.product,
+                    qty = item.qty,
+                    price = priceFor(item.basePrice, plan.store, item.product),
+                    promo = item.product in plan.discountItems
+                )
             }
             if (plan.atHome.isNotEmpty()) {
                 item {
@@ -244,7 +248,59 @@ private fun RecipeCard(day: String, mealLabel: String, recipe: by.kapusta.app.da
 }
 
 @Composable
-private fun ShoppingRow(name: String, qty: String, price: Double?) {
+private fun PriceSearchCard(plan: PlanResult) {
+    Card(shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text("🔍 Поиск цен по магазинам", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            plan.storeTotals.forEachIndexed { index, (store, total) ->
+                val chosen = store == plan.store
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        (Catalog.storeEmoji[store] ?: "🏪") + " " + store,
+                        modifier = Modifier.weight(1f),
+                        fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
+                        color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+                    if (chosen) {
+                        Text(
+                            "ваш ✅",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                    } else if (index == 0 && !chosen) {
+                        Text(
+                            "дешевле 🏆",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                    }
+                    Text(
+                        byn(total),
+                        fontWeight = if (chosen || index == 0) FontWeight.Bold else FontWeight.Normal,
+                        color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Цены пересчитаны для вашей корзины с учётом акций и средних цен сети",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShoppingRow(name: String, qty: String, price: Double?, promo: Boolean = false) {
     var checked by remember(name) { mutableStateOf(false) }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Row(
@@ -257,11 +313,16 @@ private fun ShoppingRow(name: String, qty: String, price: Double?) {
             Spacer(Modifier.width(4.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "${Catalog.homeEmoji(name)} $name",
+                    (if (promo) "🔥 " else "") + Catalog.homeEmoji(name) + " " + name,
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Text(qty, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (promo) "$qty · 🔥 Акция −15%" else qty,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (promo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (promo) FontWeight.SemiBold else FontWeight.Normal
+                )
             }
             if (price != null) {
                 Text(byn(price), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
