@@ -5,6 +5,7 @@ object RecipeBook {
     val recipes: List<Recipe> = listOf(
         Recipe(
             id = "omelet",
+            imageUrl = "https://www.themealdb.com/images/media/meals/hqaejl1695738653.jpg",
             title = "Омлет с помидорами и сыром",
             emoji = "🍳",
             meal = Meal.BREAKFAST,
@@ -31,6 +32,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "oatmeal",
+            imageUrl = "https://www.themealdb.com/images/media/meals/sng9bm1765320170.jpg",
             title = "Овсянка с бананом и мёдом",
             emoji = "🥣",
             meal = Meal.BREAKFAST,
@@ -56,6 +58,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "syrniki",
+            imageUrl = "https://www.themealdb.com/images/media/meals/rwuyqx1511383174.jpg",
             title = "Сырники со сметаной",
             emoji = "🥞",
             meal = Meal.BREAKFAST,
@@ -82,6 +85,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "toast",
+            imageUrl = "https://www.themealdb.com/images/media/meals/iydbwy1763816111.jpg",
             title = "Тост с творожным сыром и огурцом",
             emoji = "🥪",
             meal = Meal.BREAKFAST,
@@ -106,6 +110,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "overnight",
+            imageUrl = "https://www.themealdb.com/images/media/meals/sng9bm1765320170.jpg",
             title = "Ленивая овсянка в банке",
             emoji = "🫙",
             meal = Meal.BREAKFAST,
@@ -130,6 +135,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "buckwheat_chicken",
+            imageUrl = "https://www.themealdb.com/images/media/meals/wyxwsp1486979827.jpg",
             title = "Гречка с курицей и овощами",
             emoji = "🍗",
             meal = Meal.LUNCH,
@@ -155,6 +161,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "chicken_soup",
+            imageUrl = "https://www.themealdb.com/images/media/meals/7kb44y1763589084.jpg",
             title = "Куриный суп с вермишелью",
             emoji = "🍜",
             meal = Meal.LUNCH,
@@ -180,6 +187,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "borscht",
+            imageUrl = "https://www.themealdb.com/images/media/meals/zadvgb1699012544.jpg",
             title = "Борщ домашний",
             emoji = "🍲",
             meal = Meal.LUNCH,
@@ -209,6 +217,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "tuna_pasta",
+            imageUrl = "https://www.themealdb.com/images/media/meals/wvqpwt1468339226.jpg",
             title = "Паста с тунцом и помидорами",
             emoji = "🍝",
             meal = Meal.LUNCH,
@@ -235,6 +244,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "mushroom_rice",
+            imageUrl = "https://www.themealdb.com/images/media/meals/wuyd2h1765655837.jpg",
             title = "Рис с грибами и сметаной",
             emoji = "🍄",
             meal = Meal.LUNCH,
@@ -260,6 +270,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "keto_salad",
+            imageUrl = "https://www.themealdb.com/images/media/meals/7ytdtz1784833420.jpg",
             title = "Салат с яйцом, сыром и сметаной",
             emoji = "🥗",
             meal = Meal.LUNCH,
@@ -284,6 +295,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "cutlets",
+            imageUrl = "https://www.themealdb.com/images/media/meals/72fgzj1764109947.jpg",
             title = "Котлеты с картофельным пюре",
             emoji = "🥩",
             meal = Meal.DINNER,
@@ -312,6 +324,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "baked_fish",
+            imageUrl = "https://www.themealdb.com/images/media/meals/ysxwuq1487323065.jpg",
             title = "Рыба, запечённая с овощами",
             emoji = "🐟",
             meal = Meal.DINNER,
@@ -338,6 +351,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "ragu",
+            imageUrl = "https://www.themealdb.com/images/media/meals/qvrwpt1511181864.jpg",
             title = "Овощное рагу с фасолью",
             emoji = "🥘",
             meal = Meal.DINNER,
@@ -365,6 +379,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "chicken_kefir",
+            imageUrl = "https://www.themealdb.com/images/media/meals/wyxwsp1486979827.jpg",
             title = "Курица в кефире с салатом",
             emoji = "🍗",
             meal = Meal.DINNER,
@@ -392,6 +407,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "multicooker_buckwheat",
+            imageUrl = "https://www.themealdb.com/images/media/meals/5r5rvx1763287943.jpg",
             title = "Гречка с тушёнкой в мультиварке",
             emoji = "🍚",
             meal = Meal.DINNER,
@@ -416,6 +432,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "plov",
+            imageUrl = "https://www.themealdb.com/images/media/meals/kos9av1699014767.jpg",
             title = "Плов с курицей",
             emoji = "🍛",
             meal = Meal.DINNER,
@@ -442,6 +459,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "wings",
+            imageUrl = "https://www.themealdb.com/images/media/meals/feh9k21784665694.jpg",
             title = "Крылышки в аэрогриле",
             emoji = "🔥",
             meal = Meal.DINNER,
@@ -466,6 +484,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "cottage_snack",
+            imageUrl = "https://www.themealdb.com/images/media/meals/w0rsga1782683912.jpg",
             title = "Творог с яблоком и мёдом",
             emoji = "🍎",
             meal = Meal.SNACK,
@@ -488,6 +507,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "yogurt_nuts",
+            imageUrl = "https://www.themealdb.com/images/media/meals/y2irzl1585563479.jpg",
             title = "Кефир с бананом и орехами",
             emoji = "🍌",
             meal = Meal.SNACK,
@@ -510,6 +530,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "veggie_sticks",
+            imageUrl = "https://www.themealdb.com/images/media/meals/7ytdtz1784833420.jpg",
             title = "Овощные палочки с творожным соусом",
             emoji = "🥕",
             meal = Meal.SNACK,
@@ -533,6 +554,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "eggs_bacon",
+            imageUrl = "https://www.themealdb.com/images/media/meals/t5rgav1784659936.jpg",
             title = "Яичница с беконом и тостами",
             emoji = "🍳",
             meal = Meal.BREAKFAST,
@@ -556,6 +578,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "pancakes",
+            imageUrl = "https://www.themealdb.com/images/media/meals/rwuyqx1511383174.jpg",
             title = "Блины на кефире",
             emoji = "🥞",
             meal = Meal.BREAKFAST,
@@ -581,6 +604,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "sandwich_kolbasa",
+            imageUrl = "https://www.themealdb.com/images/media/meals/djdg8l1784578885.jpg",
             title = "Сэндвич с колбасой и сыром",
             emoji = "🥪",
             meal = Meal.BREAKFAST,
@@ -604,6 +628,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "pea_soup",
+            imageUrl = "https://www.themealdb.com/images/media/meals/xxtsvx1511814083.jpg",
             title = "Гороховый суп с копчёностями",
             emoji = "🫛",
             meal = Meal.LUNCH,
@@ -629,6 +654,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "navy_pasta",
+            imageUrl = "https://www.themealdb.com/images/media/meals/wvqpwt1468339226.jpg",
             title = "Макароны по-флотски",
             emoji = "🍝",
             meal = Meal.LUNCH,
@@ -652,6 +678,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "chicken_egg_salad",
+            imageUrl = "https://www.themealdb.com/images/media/meals/pk8wtn1763758591.jpg",
             title = "Салат с курицей и яйцом",
             emoji = "🥗",
             meal = Meal.LUNCH,
@@ -676,6 +703,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "rice_veggie_egg",
+            imageUrl = "https://www.themealdb.com/images/media/meals/wuyd2h1765655837.jpg",
             title = "Рис с овощами и яйцом",
             emoji = "🍚",
             meal = Meal.LUNCH,
@@ -703,6 +731,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "tefteli",
+            imageUrl = "https://www.themealdb.com/images/media/meals/72fgzj1764109947.jpg",
             title = "Тефтели в томатном соусе с рисом",
             emoji = "🍖",
             meal = Meal.DINNER,
@@ -729,6 +758,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "oven_chicken_potato",
+            imageUrl = "https://www.themealdb.com/images/media/meals/nlxald1764112200.jpg",
             title = "Курица с картошкой в духовке",
             emoji = "🍗",
             meal = Meal.DINNER,
@@ -754,6 +784,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "pasta_broccoli",
+            imageUrl = "https://www.themealdb.com/images/media/meals/wvqpwt1468339226.jpg",
             title = "Паста с сыром и брокколи",
             emoji = "🥦",
             meal = Meal.DINNER,
@@ -778,6 +809,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "sandwich_snack",
+            imageUrl = "https://www.themealdb.com/images/media/meals/djdg8l1784578885.jpg",
             title = "Бутерброды с сыром и колбасой",
             emoji = "🥖",
             meal = Meal.SNACK,
@@ -800,6 +832,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "fruit_plate",
+            imageUrl = "https://www.themealdb.com/images/media/meals/dk70uv1784670127.jpg",
             title = "Фруктовая тарелка",
             emoji = "🍌",
             meal = Meal.SNACK,
@@ -820,6 +853,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "boiled_egg_veggies",
+            imageUrl = "https://www.themealdb.com/images/media/meals/1529446137.jpg",
             title = "Яйцо с морковью и огурцом",
             emoji = "🥚",
             meal = Meal.SNACK,

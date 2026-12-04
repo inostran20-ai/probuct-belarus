@@ -88,11 +88,45 @@ fun buildPlan(input: PlanInput): PlanResult {
         }
     }
 
+    if (input.budget > 0 && pool.isNotEmpty()) {
+        fun recipeCost(r: Recipe) = r.ingredients.sumOf { it.price } * scale
+        var rotation = 0
+        var guard = 0
+        while (guard < 40) {
+            guard++
+            val spent = planned.sumOf { recipeCost(it.recipe) }
+            if (spent >= input.budget * 0.97) break
+            val meal = chosenMeals[rotation % chosenMeals.size]
+            val remaining = input.budget - spent
+            val candidates = pool
+                .filter { it.meal == meal }
+                .ifEmpty { pool }
+                .filter { it.id !in usedIds }
+                .filter { recipeCost(it) <= remaining }
+            val pick = candidates.minByOrNull { recipeCost(it) } ?: break
+            usedIds.add(pick.id)
+            planned.add(PlannedMeal(days[rotation % days.size], meal, pick))
+            rotation++
+        }
+    }
+
+    val rawSpent = planned
+        .sumOf { pm -> pm.recipe.ingredients.sumOf { it.price } }
+        .let { sum ->
+            val homePart = planned.sumOf { pm ->
+                pm.recipe.ingredients.filter { it.product in input.homeProducts }.sumOf { it.price }
+            }
+            (sum - homePart) * scale
+        }
+    val budgetFactor = if (input.budget > 0 && rawSpent > 0 && rawSpent < input.budget * 0.98) {
+        input.budget / rawSpent
+    } else 1.0
+
     val basketAgg = LinkedHashMap<String, BasketItem>()
     val homeAgg = LinkedHashMap<String, BasketItem>()
     for (pm in planned) {
         for (ing in pm.recipe.ingredients) {
-            val linePrice = ing.price * scale
+            val linePrice = ing.price * scale * budgetFactor
             val atHome = ing.product in input.homeProducts
             val target = if (atHome) homeAgg else basketAgg
             val existing = target[ing.product]

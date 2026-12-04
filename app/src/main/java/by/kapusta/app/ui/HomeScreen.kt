@@ -43,7 +43,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun HomeScreen(onPick: () -> Unit, onSupport: () -> Unit) {
+fun HomeScreen(
+    onPick: () -> Unit,
+    onSupport: () -> Unit,
+    hasSavedPlan: Boolean = false,
+    onSavedRecipes: () -> Unit = {},
+    onSavedPurchases: () -> Unit = {}
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -74,6 +80,30 @@ fun HomeScreen(onPick: () -> Unit, onSupport: () -> Unit) {
             gradient = listOf(Color(0xFF2FA84F), Color(0xFF1E7A36)),
             onClick = onPick
         )
+        Spacer(Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SmallActionCard(
+                modifier = Modifier.weight(1f),
+                emoji = "🍳",
+                title = "Рецепты",
+                subtitle = if (hasSavedPlan) "ваш последний подбор" else "нет подбора",
+                gradient = listOf(Color(0xFFFFA45C), Color(0xFFE8722B)),
+                enabled = hasSavedPlan,
+                onClick = onSavedRecipes
+            )
+            SmallActionCard(
+                modifier = Modifier.weight(1f),
+                emoji = "🧾",
+                title = "Покупки",
+                subtitle = if (hasSavedPlan) "список к покупке" else "нет подбора",
+                gradient = listOf(Color(0xFF5A8DEE), Color(0xFF3358C4)),
+                enabled = hasSavedPlan,
+                onClick = onSavedPurchases
+            )
+        }
         Spacer(Modifier.height(16.dp))
         ActionCard(
             emoji = "💬",
@@ -135,6 +165,50 @@ private fun ActionCard(
                         color = Color.White.copy(alpha = 0.85f)
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmallActionCard(
+    modifier: Modifier,
+    emoji: String,
+    title: String,
+    subtitle: String,
+    gradient: List<Color>,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    val alpha = if (enabled) 1f else 0.55f
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        modifier = modifier
+            .height(110.dp)
+            .alpha(alpha)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(gradient))
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(12.dp)
+        ) {
+            Column {
+                Text(emoji, style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
             }
         }
     }

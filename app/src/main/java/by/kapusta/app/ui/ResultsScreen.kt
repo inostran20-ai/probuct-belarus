@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -42,18 +43,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import by.kapusta.app.data.Catalog
 import by.kapusta.app.data.PlanResult
 import by.kapusta.app.logic.priceFor
+import coil.compose.AsyncImage
 
 private fun byn(value: Double): String = "%.2f".format(value) + " BYN"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ResultsScreen(plan: PlanResult, onRestart: () -> Unit) {
-    var tab by remember { mutableIntStateOf(0) }
+fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) {
+    var tab by remember { mutableIntStateOf(initialTab) }
 
     LazyColumn(
         modifier = Modifier
@@ -81,7 +84,7 @@ fun ResultsScreen(plan: PlanResult, onRestart: () -> Unit) {
             }
         }
         if (tab == 0) {
-            items(plan.meals, key = { it.day + it.meal.name }) { pm ->
+            itemsIndexed(plan.meals, key = { i, _ -> "meal_$i" }) { _, pm ->
                 RecipeCard(pm.day, pm.meal.emoji + " " + pm.meal.label, pm.recipe, plan.countCalories)
             }
         } else {
@@ -189,11 +192,20 @@ private fun RecipeCard(day: String, mealLabel: String, recipe: by.kapusta.app.da
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(96.dp)
+                    .height(150.dp)
                     .background(Brush.horizontalGradient(listOf(Color(0xFFB7E4A8), Color(0xFF7FD08F)))),
                 contentAlignment = Alignment.Center
             ) {
-                Text(recipe.emoji, style = MaterialTheme.typography.displayMedium)
+                if (recipe.imageUrl != null) {
+                    AsyncImage(
+                        model = recipe.imageUrl,
+                        contentDescription = recipe.title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text(recipe.emoji, style = MaterialTheme.typography.displayMedium)
+                }
             }
             Column(Modifier.padding(16.dp)) {
                 Text(recipe.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)

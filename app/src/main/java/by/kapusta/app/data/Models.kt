@@ -19,6 +19,7 @@ data class Recipe(
     val id: String,
     val title: String,
     val emoji: String,
+    val imageUrl: String? = null,
     val meal: Meal,
     val timeMin: Int,
     val kcal: Int,
