@@ -1687,7 +1687,7 @@ object RecipeBook {
         ),
         Recipe(
             id = "pshennaya_kasha",
-            imageUrl = "https://www.themealdb.com/images/media/meals/c400ok1764439058.jpg",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/%D0%93%D0%B0%D1%80%D0%B1%D1%83%D0%B7%D0%BE%D0%B2%D0%BE-%D0%BF%D1%88%D0%BE%D0%BD%D1%8F%D0%BD%D0%B0_%D0%BA%D0%B0%D1%88%D0%B0.jpg/960px-%D0%93%D0%B0%D1%80%D0%B1%D1%83%D0%B7%D0%BE%D0%B2%D0%BE-%D0%BF%D1%88%D0%BE%D0%BD%D1%8F%D0%BD%D0%B0_%D0%BA%D0%B0%D1%88%D0%B0.jpg",
             title = "Пшённая каша с тыквой",
             emoji = "🎃",
             meal = Meal.BREAKFAST,
@@ -1711,6 +1711,373 @@ object RecipeBook {
                 "Добавьте масло и дайте настояться 5 минут."
             ),
             tip = "Ошпаренное кипятком пшено не горчит."
-        )
+        ),
+
+        Recipe(
+            id = "draniki",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Potato_pancakes.jpg/960px-Potato_pancakes.jpg",
+            title = "Драники со сметаной",
+            emoji = "🥔",
+            meal = Meal.DINNER,
+            timeMin = 35,
+            kcal = 480,
+            appliances = setOf("Плита"),
+            diets = setOf("Без мяса", "Вегетарианское", "Домашняя кухня"),
+            styles = setOf("Одна сковородка"),
+            excludes = setOf("Картофель"),
+            ingredients = listOf(
+                Ingredient("Картофель", "800 г", 0.96),
+                Ingredient("Лук", "1 шт", 0.55),
+                Ingredient("Яйца", "1 шт", 0.45, allergens = setOf("Яйца")),
+                Ingredient("Мука", "2 ст. л.", 0.06, allergens = setOf("Глютен")),
+                Ingredient("Масло растительное", "3 ст. л.", 0.23),
+                Ingredient("Сметана", "150 г", 1.95, allergens = setOf("Молоко"))
+            ),
+            steps = listOf(
+                "Картофель и лук натрите на мелкой тёрке, отожмите лишний сок.",
+                "Вмешайте яйцо, муку и соль — тесто должно быть густым.",
+                "Жарьте драники на раскалённой сковороде с маслом по 3–4 минуты с каждой стороны.",
+                "Подавайте горячими со сметаной."
+            ),
+            tip = "Чем сильнее отжать картофель, тем более хрустящими получатся драники."
+        ),
+        Recipe(
+            id = "khaladnik",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Chlodnik_%28Cold_Borscht%29.jpg/960px-Chlodnik_%28Cold_Borscht%29.jpg",
+            title = "Холодник на кефире",
+            emoji = "🌸",
+            meal = Meal.LUNCH,
+            timeMin = 30,
+            kcal = 210,
+            appliances = setOf("Плита"),
+            diets = setOf("Без мяса", "Вегетарианское", "Домашняя кухня"),
+            styles = setOf("Готовить впрок"),
+            excludes = setOf("Свёкла"),
+            ingredients = listOf(
+                Ingredient("Свёкла", "300 г", 0.45),
+                Ingredient("Кефир", "500 мл", 1.20, allergens = setOf("Молоко")),
+                Ingredient("Огурцы", "2 шт", 1.40),
+                Ingredient("Яйца", "2 шт", 0.90, allergens = setOf("Яйца")),
+                Ingredient("Зелень", "1 пучок", 1.70),
+                Ingredient("Сметана", "50 г", 0.65, allergens = setOf("Молоко"))
+            ),
+            steps = listOf(
+                "Свёклу отварите до готовности и остудите, натрите на крупной тёрке.",
+                "Огурцы нарежьте соломкой, зелень измельчите, яйца порубите.",
+                "Соедините всё в кастрюле, залейте кефиром, посолите.",
+                "Дайте холоднику настояться в холодильнике хотя бы 30 минут.",
+                "Подавайте со сметаной."
+            ),
+            tip = "Холодник вкуснее всего на второй день — свёкла успевает отдать цвет."
+        ),
+        Recipe(
+            id = "zrazy_kartofelnye",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Zrazy1.jpg/960px-Zrazy1.jpg",
+            title = "Картофельные зразы с грибами",
+            emoji = "🥟",
+            meal = Meal.DINNER,
+            timeMin = 55,
+            kcal = 520,
+            appliances = setOf("Плита"),
+            diets = setOf("Без мяса", "Вегетарианское", "Домашняя кухня"),
+            styles = setOf("Готовить впрок"),
+            excludes = setOf("Картофель"),
+            ingredients = listOf(
+                Ingredient("Картофель", "900 г", 1.08),
+                Ingredient("Грибы", "300 г", 3.30),
+                Ingredient("Лук", "1 шт", 0.55),
+                Ingredient("Яйца", "1 шт", 0.45, allergens = setOf("Яйца")),
+                Ingredient("Мука", "2 ст. л.", 0.06, allergens = setOf("Глютен")),
+                Ingredient("Масло растительное", "3 ст. л.", 0.23),
+                Ingredient("Сметана", "100 г", 1.30, allergens = setOf("Молоко"))
+            ),
+            steps = listOf(
+                "Картофель отварите и разомните в пюре, остудите.",
+                "Грибы с луком обжарьте до готовности, посолите.",
+                "Из пюре сформируйте лепёшки, внутрь положите грибы и защипните зразу.",
+                "Обваляйте в муке и обжарьте с двух сторон до румяной корочки.",
+                "Подавайте со сметаной."
+            ),
+            tip = "Если пюре жидковато — добавьте пару ложек муки, зразы будут держать форму."
+        ),
+        Recipe(
+            id = "vareniki_kartoshka",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Pierogi%2C_Gniezno%2C_Polonia3.jpg/960px-Pierogi%2C_Gniezno%2C_Polonia3.jpg",
+            title = "Вареники с картошкой и луком",
+            emoji = "🍲",
+            meal = Meal.DINNER,
+            timeMin = 60,
+            kcal = 430,
+            appliances = setOf("Плита"),
+            diets = setOf("Без мяса", "Вегетарианское", "Домашняя кухня"),
+            styles = setOf("Готовить впрок"),
+            excludes = setOf("Картофель"),
+            ingredients = listOf(
+                Ingredient("Мука", "400 г", 0.64, allergens = setOf("Глютен")),
+                Ingredient("Вода", "150 мл", 0.00),
+                Ingredient("Картофель", "600 г", 0.72),
+                Ingredient("Лук", "2 шт", 1.10),
+                Ingredient("Масло сливочное", "30 г", 0.81, allergens = setOf("Молоко")),
+                Ingredient("Сметана", "150 г", 1.95, allergens = setOf("Молоко"))
+            ),
+            steps = listOf(
+                "Замесите тесто из муки, воды и соли, дайте отдохнуть 20 минут под плёнкой.",
+                "Картофель отварите и разомните с обжаренным луком.",
+                "Раскатайте тесто, вырежьте кружки, выложите начинку и защипните края.",
+                "Варите в подсоленной воде 3–4 минуты после всплытия.",
+                "Подавайте с растопленным маслом и сметаной."
+            ),
+            tip = "Часть вареников можно заморозить — отличная заготовка на неделю."
+        ),
+        Recipe(
+            id = "machanka",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Machanka.jpg/960px-Machanka.jpg",
+            title = "Мачанка домашняя",
+            emoji = "🥘",
+            meal = Meal.DINNER,
+            timeMin = 50,
+            kcal = 640,
+            appliances = setOf("Плита"),
+            diets = setOf("Больше белка", "Домашняя кухня"),
+            styles = setOf("Готовить впрок"),
+            excludes = setOf("Колбаса"),
+            ingredients = listOf(
+                Ingredient("Колбаса", "300 г", 5.40),
+                Ingredient("Сметана", "200 г", 2.60, allergens = setOf("Молоко")),
+                Ingredient("Лук", "1 шт", 0.55),
+                Ingredient("Мука", "1 ст. л.", 0.03, allergens = setOf("Глютен")),
+                Ingredient("Хлеб", "4 ломтика", 0.68, allergens = setOf("Глютен"))
+            ),
+            steps = listOf(
+                "Колбасу нарежьте кубиками и обжарьте до румяности.",
+                "Добавьте лук, готовьте до мягкости.",
+                "Вмешайте муку, затем сметану и полстакана воды — тушите 10 минут до густоты.",
+                "Хлеб подсушите в тостере или на сковороде.",
+                "Подавайте мачанку горячей с хлебом, макая его в подливу."
+            ),
+            tip = "Классика — подавать мачанку в глиняном горшочке прямо из печи."
+        ),
+        Recipe(
+            id = "bigos",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Bigos%2C_March_2023.jpg/960px-Bigos%2C_March_2023.jpg",
+            title = "Бигос с курицей",
+            emoji = "🍲",
+            meal = Meal.DINNER,
+            timeMin = 70,
+            kcal = 390,
+            appliances = setOf("Плита"),
+            diets = setOf("Домашняя кухня"),
+            styles = setOf("Готовить впрок"),
+            excludes = setOf("Капуста"),
+            ingredients = listOf(
+                Ingredient("Капуста", "600 г", 0.96),
+                Ingredient("Курица", "400 г", 4.20),
+                Ingredient("Томатная паста", "2 ст. л.", 0.60),
+                Ingredient("Лук", "1 шт", 0.55),
+                Ingredient("Морковь", "1 шт", 0.15),
+                Ingredient("Масло растительное", "2 ст. л.", 0.15)
+            ),
+            steps = listOf(
+                "Курицу нарежьте кусочками и обжарьте до румяности.",
+                "Добавьте лук и морковь, готовьте 5 минут.",
+                "Нашинкуйте капусту, добавьте в казан вместе с томатной пастой.",
+                "Тушите под крышкой на медленном огне 40–50 минут, помешивая.",
+                "В конце посолите, поперчите по вкусу."
+            ),
+            tip = "На следующий день бигос ещё вкуснее — тушёная капуста настаивается."
+        ),
+        Recipe(
+            id = "kisel",
+            imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Kisiel.jpg/960px-Kisiel.jpg",
+            title = "Кисель ягодный",
+            emoji = "🍷",
+            meal = Meal.SNACK,
+            timeMin = 20,
+            kcal = 120,
+            appliances = setOf("Плита"),
+            diets = setOf("Без мяса", "Вегетарианское", "Домашняя кухня"),
+            styles = setOf("Быстро"),
+            excludes = setOf(),
+            ingredients = listOf(
+                Ingredient("Ягоды замороженные", "300 г", 6.00),
+                Ingredient("Сахар", "3 ст. л.", 0.15),
+                Ingredient("Крахмал", "2 ст. л.", 0.12),
+                Ingredient("Вода", "1 л", 0.00)
+            ),
+            steps = listOf(
+                "Ягоды залейте водой, доведите до кипения и варите 10 минут.",
+                "Процедите отвар, добавьте сахар.",
+                "Крахмал разведите в половине стакана холодной воды.",
+                "Влейте крахмал в кипящий отвар тонкой струйкой, помешивая.",
+                "Проварите 1–2 минуты и остудите — кисель загустеет."
+            ),
+            tip = "Любите пожиже — добавьте ещё ложку крахмала, погуще — меньше."
+        ),
+        Recipe(
+            id = "vinegret",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Vinaigrette_salad.jpg/960px-Vinaigrette_salad.jpg",
+            title = "Винегрет",
+            emoji = "🥗",
+            meal = Meal.SNACK,
+            timeMin = 45,
+            kcal = 180,
+            appliances = setOf("Плита"),
+            diets = setOf("Без мяса", "Вегетарианское", "Домашняя кухня"),
+            styles = setOf("Готовить впрок"),
+            excludes = setOf("Свёкла"),
+            ingredients = listOf(
+                Ingredient("Свёкла", "300 г", 0.45),
+                Ingredient("Картофель", "300 г", 0.36),
+                Ingredient("Морковь", "150 г", 0.23),
+                Ingredient("Огурцы", "2 шт", 1.40),
+                Ingredient("Фасоль", "200 г", 0.84),
+                Ingredient("Масло растительное", "2 ст. л.", 0.15)
+            ),
+            steps = listOf(
+                "Свёклу, картофель и морковь отварите отдельно до готовности и остудите.",
+                "Овощи нарежьте мелкими кубиками, огурцы — тоже.",
+                "Добавьте фасоль, заправьте маслом, посолите и аккуратно перемешайте.",
+                "Дайте винегрету постоять 15 минут в холодильнике."
+            ),
+            tip = "Свёклу перед нарезкой сбрызните маслом — она не окрасит остальные овощи."
+        ),
+        Recipe(
+            id = "seld_pod_shuboy",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Herring_under_a_fur_coat_%28salad%29%2C_haute_cuisine_style.jpg/960px-Herring_under_a_fur_coat_%28salad%29%2C_haute_cuisine_style.jpg",
+            title = "Селёдка под шубой",
+            emoji = "🐟",
+            meal = Meal.DINNER,
+            timeMin = 40,
+            kcal = 320,
+            appliances = setOf("Плита"),
+            diets = setOf("Домашняя кухня", "С рыбой"),
+            styles = setOf("Готовить впрок"),
+            excludes = setOf("Рыба"),
+            ingredients = listOf(
+                Ingredient("Рыба", "200 г", 2.40),
+                Ingredient("Картофель", "300 г", 0.36),
+                Ingredient("Морковь", "150 г", 0.23),
+                Ingredient("Свёкла", "300 г", 0.45),
+                Ingredient("Лук", "1 шт", 0.55),
+                Ingredient("Майонез", "200 г", 1.60)
+            ),
+            steps = listOf(
+                "Картофель, морковь и свёклу отварите отдельно и остудите.",
+                "Филе рыбы нарежьте мелкими кубиками и выложите первым слоем.",
+                "Выкладывайте слоями: картофель, морковь, лук, свёкла — каждый слой промазывайте майонезом.",
+                "Дайте салату пропитаться в холодильнике 2–3 часа."
+            ),
+            tip = "Натирайте овощи прямо на предыдущий слой — салат получится нежнее."
+        ),
+        Recipe(
+            id = "grechka_moloko",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/%D0%93%D1%80%D0%B5%D1%87%D0%BD%D0%B5%D0%B2%D0%B0%D1%8F_%D0%BA%D0%B0%D1%88%D0%B0.jpg/960px-%D0%93%D1%80%D0%B5%D1%87%D0%BD%D0%B5%D0%B2%D0%B0%D1%8F_%D0%BA%D0%B0%D1%88%D0%B0.jpg",
+            title = "Гречка с молоком",
+            emoji = "🥣",
+            meal = Meal.BREAKFAST,
+            timeMin = 20,
+            kcal = 310,
+            appliances = setOf("Плита"),
+            diets = setOf("Без мяса", "Вегетарианское", "Домашняя кухня"),
+            styles = setOf("Быстро"),
+            excludes = setOf("Гречка"),
+            ingredients = listOf(
+                Ingredient("Гречка", "200 г", 0.60),
+                Ingredient("Молоко", "400 мл", 0.88, allergens = setOf("Молоко")),
+                Ingredient("Масло сливочное", "15 г", 0.41, allergens = setOf("Молоко")),
+                Ingredient("Сахар", "1 ст. л.", 0.05)
+            ),
+            steps = listOf(
+                "Промойте гречку и залейте водой 1:2, посолите.",
+                "Варите под крышкой 15 минут до впитывания воды.",
+                "Добавьте масло и размешайте.",
+                "Разложите по тарелкам и залейте горячим или холодным молоком.",
+                "Сладкоежки — добавьте ложку сахара или мёда."
+            ),
+            tip = "Гречка получится рассыпчатой, если её не мешать во время варки."
+        ),
+        Recipe(
+            id = "gribnoy_sup",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Bowl_of_Cream_of_Mushroom_Soup.JPG/960px-Bowl_of_Cream_of_Mushroom_Soup.JPG",
+            title = "Грибной суп со сливками",
+            emoji = "🍄",
+            meal = Meal.LUNCH,
+            timeMin = 40,
+            kcal = 260,
+            appliances = setOf("Плита"),
+            diets = setOf("Без мяса", "Вегетарианское", "Домашняя кухня"),
+            styles = setOf("Готовить впрок"),
+            excludes = setOf("Грибы"),
+            ingredients = listOf(
+                Ingredient("Грибы", "400 г", 4.40),
+                Ingredient("Картофель", "300 г", 0.36),
+                Ingredient("Лук", "1 шт", 0.55),
+                Ingredient("Морковь", "1 шт", 0.15),
+                Ingredient("Сливки", "200 мл", 1.40, allergens = setOf("Молоко")),
+                Ingredient("Масло растительное", "2 ст. л.", 0.15)
+            ),
+            steps = listOf(
+                "Грибы нарежьте и обжарьте с луком до золотистости.",
+                "Картофель кубиками залейте 1 л воды, варите 10 минут.",
+                "Добавьте грибы с луком и морковь, варите ещё 15 минут.",
+                "Влейте сливки, посолите, прогрейте 3 минуты, не доводя до кипения."
+            ),
+            tip = "Щепотка тимьяна делает грибной суп по-настоящему лесным."
+        ),
+        Recipe(
+            id = "kartoshka_tushenaya",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Braised_pork_and_potatoes_%283089327692%29.jpg/960px-Braised_pork_and_potatoes_%283089327692%29.jpg",
+            title = "Картошка, тушённая с мясом",
+            emoji = "🍖",
+            meal = Meal.DINNER,
+            timeMin = 60,
+            kcal = 520,
+            appliances = setOf("Плита"),
+            diets = setOf("Больше белка", "Домашняя кухня"),
+            styles = setOf("Готовить впрок"),
+            excludes = setOf("Картофель"),
+            ingredients = listOf(
+                Ingredient("Картофель", "800 г", 0.96),
+                Ingredient("Говядина", "400 г", 6.40),
+                Ingredient("Морковь", "1 шт", 0.15),
+                Ingredient("Лук", "1 шт", 0.55),
+                Ingredient("Томатная паста", "2 ст. л.", 0.60),
+                Ingredient("Масло растительное", "2 ст. л.", 0.15)
+            ),
+            steps = listOf(
+                "Мясо нарежьте кубиками и обжарьте до румяной корочки.",
+                "Добавьте лук и морковь, готовьте 5 минут.",
+                "Положите томатную пасту, залейте водой, тушите 30 минут.",
+                "Добавьте картофель крупными кубиками и тушите ещё 20 минут до мягкости.",
+                "Посолите, поперчите, дайте настояться 10 минут."
+            ),
+            tip = "Не солите картофель сразу — он станет жёстче, солите в конце."
+        ),
+        Recipe(
+            id = "kapusta_salat",
+            imageUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Fresh_cabbage_1.jpg/960px-Fresh_cabbage_1.jpg",
+            title = "Салат из свежей капусты",
+            emoji = "🥬",
+            meal = Meal.SNACK,
+            timeMin = 10,
+            kcal = 90,
+            appliances = setOf(),
+            diets = setOf("Без мяса", "Вегетарианское", "Домашняя кухня"),
+            styles = setOf("Быстро"),
+            excludes = setOf("Капуста"),
+            ingredients = listOf(
+                Ingredient("Капуста", "400 г", 0.64),
+                Ingredient("Морковь", "100 г", 0.15),
+                Ingredient("Огурцы", "1 шт", 0.70),
+                Ingredient("Масло растительное", "2 ст. л.", 0.15)
+            ),
+            steps = listOf(
+                "Капусту тонко нашинкуйте, посолите и помните руками, чтобы дала сок.",
+                "Морковь натрите на крупной тёрке, огурец нарежьте соломкой.",
+                "Смешайте всё, заправьте маслом.",
+                "Дайте салату постоять 10 минут перед подачей."
+            ),
+            tip = "Капуста станет мягче и сочнее, если помять её с щепоткой соли."
+        ),
     )
 }
