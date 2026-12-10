@@ -2,6 +2,7 @@ package by.kapusta.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -142,7 +143,7 @@ fun WizardScreen(state: WizardState, onBack: () -> Unit, onStart: () -> Unit) {
             if (state.step > 0) {
                 OutlinedButton(
                     onClick = { state.step-- },
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(4.dp),
                     modifier = Modifier.weight(1f).height(52.dp)
                 ) {
                     Text("Назад")
@@ -152,7 +153,7 @@ fun WizardScreen(state: WizardState, onBack: () -> Unit, onStart: () -> Unit) {
             Button(
                 onClick = { if (state.step == STEP_COUNT - 1) onStart() else state.step++ },
                 enabled = canContinue,
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(4.dp),
                 modifier = Modifier.weight(1f).height(52.dp)
             ) {
                 Text(if (state.step == STEP_COUNT - 1) "Подобрать! 🥬" else "Далее")
@@ -208,9 +209,10 @@ private fun PeopleStep(state: WizardState) {
 @Composable
 private fun StepperRow(label: String, value: Int, onChange: (Int) -> Unit) {
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(4.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -235,20 +237,22 @@ private fun StepCircleButton(symbol: String, enabled: Boolean, onClick: () -> Un
     Box(
         modifier = Modifier
             .size(38.dp)
-            .clip(CircleShape)
-            .background(
-                if (enabled) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceVariant
+            .clip(RoundedCornerShape(4.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(4.dp)
             )
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
             symbol,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = if (enabled) MaterialTheme.colorScheme.onPrimaryContainer
-            else MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
         )
     }
 }
@@ -259,7 +263,7 @@ private fun MealsStep(state: WizardState) {
     Spacer(Modifier.height(12.dp))
     Meal.entries.forEach { meal ->
         val selected = meal in state.meals
-        FilterChip(
+        MonoChip(
             selected = selected,
             onClick = {
                 state.meals = if (selected) state.meals - meal else state.meals + meal
@@ -277,7 +281,7 @@ private fun DaysStep(state: WizardState) {
     Row(modifier = Modifier.fillMaxWidth()) {
         Catalog.weekDays.forEach { day ->
             val isSelected = day in state.days
-            FilterChip(
+            MonoChip(
                 selected = isSelected,
                 onClick = {
                     state.days = if (isSelected) state.days - day else state.days + day
@@ -371,16 +375,17 @@ private fun BigChoiceCard(
 ) {
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(4.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+            containerColor = if (selected) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
+            width = 1.dp,
             color = if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.outlineVariant
+            else MaterialTheme.colorScheme.outline
         ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier.height(140.dp)
     ) {
         Box(Modifier.fillMaxSize()) {
@@ -394,8 +399,18 @@ private fun BigChoiceCard(
             ) {
                 Text(emoji, style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(6.dp))
-                Text(title, fontWeight = FontWeight.Bold)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    title,
+                    fontWeight = FontWeight.Bold,
+                    color = if (selected) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (selected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f)
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -406,7 +421,7 @@ private fun CheckBadge(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(22.dp)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(2.dp))
             .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center
     ) {
@@ -466,7 +481,7 @@ private fun HomeStep(state: WizardState) {
         Column {
             filtered.forEach { product ->
                 val selected = product.name in state.home
-                FilterChip(
+                MonoChip(
                     selected = selected,
                     onClick = {
                         state.home = if (selected) state.home - product.name else state.home + product.name
@@ -537,9 +552,10 @@ private fun BudgetStep(state: WizardState) {
     }
 
     Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = RoundedCornerShape(6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
             Text("Проверка цен по вашим магазинам 🛒", fontWeight = FontWeight.Bold)
@@ -603,9 +619,10 @@ private fun SummaryStep(state: WizardState) {
         add("💰 Бюджет: ${state.budget.toInt()} BYN")
     }
     Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = RoundedCornerShape(6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
             lines.forEach { line ->
@@ -637,16 +654,17 @@ private fun OptionGrid(
                     val isSelected = label in selected
                     Card(
                         onClick = { onToggle(label) },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(4.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                            containerColor = if (isSelected) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.surface
                         ),
                         border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
+                            width = 1.dp,
                             color = if (isSelected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outlineVariant
+                            else MaterialTheme.colorScheme.outline
                         ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         modifier = Modifier
                             .weight(1f)
                             .padding(4.dp)
@@ -669,10 +687,12 @@ private fun OptionGrid(
                                     Box(
                                         modifier = Modifier
                                             .size(44.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (isSelected) MaterialTheme.colorScheme.surface
-                                                else MaterialTheme.colorScheme.primaryContainer
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(MaterialTheme.colorScheme.surface)
+                                            .border(
+                                                width = 1.dp,
+                                                color = MaterialTheme.colorScheme.outline,
+                                                shape = RoundedCornerShape(4.dp)
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -682,8 +702,10 @@ private fun OptionGrid(
                                     Text(
                                         label,
                                         style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textAlign = TextAlign.Center
+                                        fontWeight = FontWeight.Medium,
+                                        textAlign = TextAlign.Center,
+                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                        else MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             } else {
@@ -694,10 +716,12 @@ private fun OptionGrid(
                                     Box(
                                         modifier = Modifier
                                             .size(32.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (isSelected) MaterialTheme.colorScheme.surface
-                                                else MaterialTheme.colorScheme.primaryContainer
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(MaterialTheme.colorScheme.surface)
+                                            .border(
+                                                width = 1.dp,
+                                                color = MaterialTheme.colorScheme.outline,
+                                                shape = RoundedCornerShape(4.dp)
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -707,7 +731,9 @@ private fun OptionGrid(
                                     Text(
                                         label,
                                         style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                        else MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.weight(1f)
                                     )
                                 }

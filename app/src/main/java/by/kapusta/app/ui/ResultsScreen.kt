@@ -78,8 +78,8 @@ fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) 
         item { PriceSearchCard(plan) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("Рецепты 🍳") })
-                FilterChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("Покупки 🧾") })
+                MonoChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("Рецепты 🍳") })
+                MonoChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("Покупки 🧾") })
             }
         }
         if (tab == 0) {
@@ -89,8 +89,10 @@ fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) 
         } else {
             item {
                 Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                    shape = RoundedCornerShape(6.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.ShoppingCart, contentDescription = null)
@@ -127,9 +129,10 @@ fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) 
             }
             item {
                 Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    shape = RoundedCornerShape(6.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text("Итого в магазине «${plan.store}»", fontWeight = FontWeight.SemiBold)
@@ -141,7 +144,7 @@ fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) 
         item {
             Button(
                 onClick = onRestart,
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(4.dp),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
                 Text("Начать заново 🔁")
@@ -153,8 +156,9 @@ fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) 
 @Composable
 private fun SavingsCard(plan: PlanResult) {
     Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
+        shape = RoundedCornerShape(4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -193,9 +197,10 @@ private fun SavingsCard(plan: PlanResult) {
 private fun RecipeCard(day: String, mealLabel: String, recipe: by.kapusta.app.data.Recipe, showCalories: Boolean) {
     var expanded by remember(recipe.id) { mutableStateOf(false) }
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(6.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize()
@@ -206,7 +211,7 @@ private fun RecipeCard(day: String, mealLabel: String, recipe: by.kapusta.app.da
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(150.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 if (recipe.imageUrl != null) {
@@ -276,9 +281,10 @@ private fun RecipeCard(day: String, mealLabel: String, recipe: by.kapusta.app.da
 private fun SmartSavingsCard(plan: PlanResult) {
     val extra = plan.savingsTips.sumOf { it.saved }
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(6.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
             Text("🧠 Умная экономия", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -321,9 +327,10 @@ private fun SmartSavingsCard(plan: PlanResult) {
 @Composable
 private fun PriceSearchCard(plan: PlanResult) {
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(6.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
             Text("🔍 Поиск цен по магазинам", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -378,9 +385,10 @@ private fun PriceSearchCard(plan: PlanResult) {
 private fun ShoppingRow(name: String, qty: String, price: Double?, promo: Boolean = false) {
     var checked by remember(name) { mutableStateOf(false) }
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(4.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             Modifier
