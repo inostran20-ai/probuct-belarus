@@ -1,8 +1,8 @@
 package by.kapusta.app.ui
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,25 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,60 +37,184 @@ import coil.compose.AsyncImage
 
 private fun byn(value: Double): String = "%.2f".format(value) + " BYN"
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Results read like a report: running header, section headings at body size,
+ * a big figure with a "Рис. N." caption, ruled price table, underline tabs,
+ * recipe figures with captions, ruled shopping checklist, wash totals.
+ */
 @Composable
 fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) {
     var tab by remember { mutableIntStateOf(initialTab) }
+    val ruleColor = MaterialTheme.colorScheme.outline
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .sideRules(ruleColor)
     ) {
         item {
-            Column {
-                Text("🥬", style = MaterialTheme.typography.headlineMedium)
-                Text("Ваш план готов!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+            DocHeader(left = "КАПУСТА(1)", center = "результат подбора", right = "§ 1")
+        }
+
+        // ── § 1. Итог ────────────────────────────────────────────────
+        item {
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Spacer(Modifier.height(18.dp))
+                SectionHeading("ИТОГ КОРЗИНЫ")
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    "План на неделю: ${plan.portions} порций",
-                    style = MaterialTheme.typography.bodyMedium,
+                    if (plan.savings > 0.5) "−" + byn(plan.savings) + " / нед." else byn(plan.total) + " / нед.",
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(4.dp))
+                FigCaption(
+                    "Рис. 1. " + if (plan.savings > 0.5)
+                        "экономия против средней цены по магазинам (" + byn(plan.baseline) + ")"
+                    else "цены подобраны честно — средняя цена: " + byn(plan.baseline)
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Порций на неделю: ${plan.portions} · порция ${byn(plan.perPortion)} · бюджет ${plan.budget.toInt()} BYN" +
+                        if (plan.overBudget) " · чуть выше бюджета — можно убрать перекус" else "",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(Modifier.height(18.dp))
             }
         }
-        item { SavingsCard(plan) }
-        item { PriceSearchCard(plan) }
+
+        // ── § 2. Цены по магазинам: ruled table ─────────────────────
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MonoChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("Рецепты 🍳") })
-                MonoChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("Покупки 🧾") })
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                SectionHeading("ЦЕНЫ ПО МАГАЗИНАМ")
+                Spacer(Modifier.height(6.dp))
             }
-        }
-        if (tab == 0) {
-            itemsIndexed(plan.meals, key = { i, _ -> "meal_$i" }) { _, pm ->
-                RecipeCard(pm.day, pm.meal.emoji + " " + pm.meal.label, pm.recipe, plan.countCalories)
-            }
-        } else {
-            item {
-                Card(
-                    shape = RoundedCornerShape(6.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                ) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.ShoppingCart, contentDescription = null)
-                        Spacer(Modifier.width(10.dp))
+            Column(Modifier.border(1.dp, MaterialTheme.colorScheme.outline)) {
+                plan.storeTotals.forEachIndexed { index, (store, total) ->
+                    if (index > 0) Rule()
+                    val chosen = store == plan.store
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            "Лучше всего покупать в «${plan.store}» — так дешевле всего по вашим ценам",
-                            fontWeight = FontWeight.SemiBold
+                            (Catalog.storeEmoji[store] ?: "🏪") + " " + store,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal
+                        )
+                        if (chosen) {
+                            Text(
+                                "ваш выбор ",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary
+                            )
+                        } else if (index == 0) {
+                            Text(
+                                "дешевле 🏆 ",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary
+                            )
+                        }
+                        Text(
+                            byn(total),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (chosen || index == 0) MaterialTheme.colorScheme.onSurface
+                            else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Spacer(Modifier.height(6.dp))
+                FigCaption("Цены пересчитаны для вашей корзины с учётом акций и средних цен сети")
+                Spacer(Modifier.height(20.dp))
+            }
+        }
+
+        // ── Tabs: underline package tabs ─────────────────────────────
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(28.dp)
+            ) {
+                UnderlineTab(selected = tab == 0, label = "РЕЦЕПТЫ §", onClick = { tab = 0 })
+                UnderlineTab(selected = tab == 1, label = "ПОКУПКИ §", onClick = { tab = 1 })
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+
+        if (tab == 0) {
+            itemsIndexed(plan.meals, key = { i, _ -> "meal_$i" }) { index, pm ->
+                RecipeFigure(
+                    figureNo = index + 1,
+                    day = pm.day,
+                    mealLabel = pm.meal.emoji + " " + pm.meal.label,
+                    recipe = pm.recipe,
+                    showCalories = plan.countCalories
+                )
+            }
+        } else {
+            item {
+                Column(Modifier.padding(horizontal = 20.dp)) {
+                    SectionHeading("ЛУЧШАЯ ПОКУПКА")
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Вся корзина дешевле всего в «${plan.store}» — по вашим ценам.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
             if (plan.savingsTips.isNotEmpty()) {
-                item { SmartSavingsCard(plan) }
+                item {
+                    Column(Modifier.padding(horizontal = 20.dp)) {
+                        SectionHeading("УМНАЯ ЭКОНОМИЯ 🧠")
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    Column(Modifier.border(1.dp, MaterialTheme.colorScheme.outline)) {
+                        plan.savingsTips.forEachIndexed { i, tip ->
+                            if (i > 0) Rule()
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    Catalog.homeEmoji(tip.product) + " " + tip.product,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Text(
+                                    "в «${tip.store}» −${"%.2f".format(tip.saved)} BYN",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                    Column(Modifier.padding(horizontal = 20.dp)) {
+                        Spacer(Modifier.height(6.dp))
+                        val extra = plan.savingsTips.sumOf { it.saved }
+                        FigCaption("Если взять эти продукты там — сэкономите ещё ${"%.2f".format(extra)} BYN")
+                        Spacer(Modifier.height(16.dp))
+                    }
+                }
+            }
+            item {
+                Column(Modifier.padding(horizontal = 20.dp)) {
+                    SectionHeading("СПИСОК ПОКУПОК")
+                    Spacer(Modifier.height(6.dp))
+                }
             }
             items(plan.basket, key = { it.product }) { item ->
                 ShoppingRow(
@@ -117,102 +226,74 @@ fun ResultsScreen(plan: PlanResult, initialTab: Int = 0, onRestart: () -> Unit) 
             }
             if (plan.atHome.isNotEmpty()) {
                 item {
-                    Text(
-                        "Уже дома 💚 (не покупаем)",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Column(Modifier.padding(horizontal = 20.dp)) {
+                        Spacer(Modifier.height(14.dp))
+                        SectionHeading("УЖЕ ДОМА (не покупаем) 💚")
+                        Spacer(Modifier.height(6.dp))
+                    }
                 }
                 items(plan.atHome, key = { "home_" + it.product }) { item ->
-                    ShoppingRow(name = item.product, qty = item.qty, price = null)
+                    ShoppingRow(name = item.product, qty = item.qty, price = null, atHome = true)
                 }
             }
             item {
-                Card(
-                    shape = RoundedCornerShape(6.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                ) {
+                Spacer(Modifier.height(16.dp))
+                WashPanel(modifier = Modifier.padding(horizontal = 20.dp)) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("Итого в магазине «${plan.store}»", fontWeight = FontWeight.SemiBold)
-                        Text(byn(plan.total), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+                        Text(
+                            "\$ итог · «${plan.store}»",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            byn(plan.total),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
+                Spacer(Modifier.height(20.dp))
             }
         }
+
         item {
-            Button(
-                onClick = onRestart,
-                shape = RoundedCornerShape(4.dp),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                Text("Начать заново 🔁")
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                CarbonButton(
+                    text = "НАЧАТЬ ЗАНОВО ↺",
+                    onClick = onRestart,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(28.dp))
             }
         }
     }
 }
 
+/** Recipe set as a figure: flush image, hairline frame, "Рис. N." caption. */
 @Composable
-private fun SavingsCard(plan: PlanResult) {
-    Card(
-        shape = RoundedCornerShape(4.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp)
-        ) {
-            Text(
-                if (plan.savings > 0.5) "Вы экономите 💰" else "Цены подобраны честно 🤝",
-                color = MaterialTheme.colorScheme.onPrimary,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                if (plan.savings > 0.5) byn(plan.savings) + " в неделю" else byn(plan.total) + " в неделю",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onPrimary
-            )
-            Spacer(Modifier.height(6.dp))
-            val overNote = if (plan.overBudget) " (чуть выше бюджета — можно убрать перекус)" else ""
-            Text(
-                "Средняя цена по магазинам: ${byn(plan.baseline)}$overNote",
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                "Одна порция: ${byn(plan.perPortion)} · бюджет ${plan.budget.toInt()} BYN",
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun RecipeCard(day: String, mealLabel: String, recipe: by.kapusta.app.data.Recipe, showCalories: Boolean) {
+private fun RecipeFigure(
+    figureNo: Int,
+    day: String,
+    mealLabel: String,
+    recipe: by.kapusta.app.data.Recipe,
+    showCalories: Boolean
+) {
     var expanded by remember(recipe.id) { mutableStateOf(false) }
-    Card(
-        shape = RoundedCornerShape(6.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize()
-            .clickable { expanded = !expanded }
-    ) {
-        Column {
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        Spacer(Modifier.height(6.dp))
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .animateContentSize()
+                .border(1.dp, MaterialTheme.colorScheme.outline)
+                .clickable { expanded = !expanded }
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(150.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
+                    .height(170.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 if (recipe.imageUrl != null) {
                     AsyncImage(
@@ -222,200 +303,128 @@ private fun RecipeCard(day: String, mealLabel: String, recipe: by.kapusta.app.da
                         contentScale = ContentScale.Crop
                     )
                 } else {
-                    Text(recipe.emoji, style = MaterialTheme.typography.displayMedium)
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(recipe.emoji, style = MaterialTheme.typography.displayMedium)
+                    }
                 }
             }
             Column(Modifier.padding(16.dp)) {
-                Text(recipe.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
                 Text(
-                    buildString {
-                        append("$day · $mealLabel · ⏱ ${recipe.timeMin} мин")
-                        if (showCalories) append(" · 🔥 ${recipe.kcal} ккал")
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    recipe.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        if (expanded) "Свернуть" else "Как готовить и продукты",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+                Spacer(Modifier.height(4.dp))
+                FigCaption(
+                    "Рис. $figureNo. $day · $mealLabel · ⏱ ${recipe.timeMin} мин" +
+                        if (showCalories) " · 🔥 ${recipe.kcal} ккал" else ""
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    if (expanded) "— свернуть" else "§ как готовить и продукты",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
                 if (expanded) {
+                    Spacer(Modifier.height(12.dp))
+                    Rule()
                     Spacer(Modifier.height(10.dp))
-                    Text("Продукты:", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "ПРОДУКТЫ",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
                     recipe.ingredients.forEach { ing ->
-                        Text("• ${ing.name} — ${ing.qty}", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "· ${ing.name} — ${ing.qty}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                     Spacer(Modifier.height(10.dp))
+                    Text(
+                        "ПРИГОТОВЛЕНИЕ",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
                     recipe.steps.forEachIndexed { i, step ->
                         Text(
-                            "${i + 1}. $step",
+                            "%02d.".format(i + 1) + " $step",
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(vertical = 2.dp)
+                            modifier = Modifier.padding(vertical = 3.dp)
                         )
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "💡 ${recipe.tip}",
+                        "→ ${recipe.tip}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
         }
+        Spacer(Modifier.height(14.dp))
     }
 }
 
+/** Ruled checklist row with monospace [x]/[ ] marker. */
 @Composable
-private fun SmartSavingsCard(plan: PlanResult) {
-    val extra = plan.savingsTips.sumOf { it.saved }
-    Card(
-        shape = RoundedCornerShape(6.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text("🧠 Умная экономия", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Отдельные продукты дешевле в других ваших магазинах:",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(8.dp))
-            plan.savingsTips.forEach { tip ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        Catalog.homeEmoji(tip.product) + " " + tip.product,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        "в «${tip.store}» −${"%.2f".format(tip.saved)} BYN",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Если взять эти продукты там — сэкономите ещё %.2f BYN 💰".format(extra),
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-    }
-}
-
-@Composable
-private fun PriceSearchCard(plan: PlanResult) {
-    Card(
-        shape = RoundedCornerShape(6.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text("🔍 Поиск цен по магазинам", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(8.dp))
-            plan.storeTotals.forEachIndexed { index, (store, total) ->
-                val chosen = store == plan.store
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        (Catalog.storeEmoji[store] ?: "🏪") + " " + store,
-                        modifier = Modifier.weight(1f),
-                        fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
-                        color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                    )
-                    if (chosen) {
-                        Text(
-                            "ваш ✅",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(end = 8.dp)
-                        )
-                    } else if (index == 0 && !chosen) {
-                        Text(
-                            "дешевле 🏆",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(end = 8.dp)
-                        )
-                    }
-                    Text(
-                        byn(total),
-                        fontWeight = if (chosen || index == 0) FontWeight.Bold else FontWeight.Normal,
-                        color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Цены пересчитаны для вашей корзины с учётом акций и средних цен сети",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun ShoppingRow(name: String, qty: String, price: Double?, promo: Boolean = false) {
+private fun ShoppingRow(
+    name: String,
+    qty: String,
+    price: Double?,
+    promo: Boolean = false,
+    atHome: Boolean = false
+) {
     var checked by remember(name) { mutableStateOf(false) }
-    Card(
-        shape = RoundedCornerShape(4.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = !atHome) { checked = !checked }
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(onCheckedChange = { checked = it }, checked = checked)
-            Spacer(Modifier.width(4.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    (if (promo) "🔥 " else "") + Catalog.homeEmoji(name) + " " + name,
-                    fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    if (promo) "$qty · 🔥 Акция −15%" else qty,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (promo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = if (promo) FontWeight.SemiBold else FontWeight.Normal
-                )
-            }
-            if (price != null) {
-                Text(byn(price), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            } else {
-                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            }
+        Text(
+            when {
+                atHome -> "[✓]"
+                checked -> "[x]"
+                else -> "[\u00a0]"
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = if (checked || atHome) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.tertiary
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                Catalog.homeEmoji(name) + " " + name + if (promo) " 🔥" else "",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (promo) FontWeight.Bold else FontWeight.Normal
+            )
+            Text(
+                if (promo) "$qty · акция −15%" else qty,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (promo) FontWeight.Bold else FontWeight.Normal,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (price != null) {
+            Text(
+                byn(price),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold
+            )
+        } else {
+            Text(
+                "дома",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.tertiary
+            )
         }
     }
 }
