@@ -14,66 +14,72 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// OpenCode "man page on bond paper" palette
-private val CarbonInk = Color(0xFF201D1D) // headlines, buttons, nav
-private val Paper = Color(0xFFFDFCFC) // canvas
-private val BodyGraphite = Color(0xFF646262) // paragraphs, command text
-private val Hairline = Color(0xFFE0DEDE) // frame, dividers, borders
-private val BracketGray = Color(0xFF8D8B8B) // [*] markers, captions
-private val MutedGray = Color(0xFF9A9898) // inactive tabs, placeholders
-private val InputWash = Color(0xFFF8F7F7) // recessed fields
-
-// Single monospace face for every job, like IBM Plex Mono / Berkeley Mono
-private val Mono = FontFamily.Monospace
+/*
+ * "Fresh Market" — inspired by popular grocery & meal-planner apps
+ * (VkusVill, Samokat, Mealime, Bring!): fresh sage canvas, deep leaf green,
+ * warm amber accents, big rounded white cards, bold friendly sans-serif.
+ */
+private val Leaf = Color(0xFF0E9F5F)
+private val LeafDark = Color(0xFF0B7A49)
+private val LeafSoft = Color(0xFFE3F4EA)
+private val Ink = Color(0xFF17251C)
+private val InkSoft = Color(0xFF5C6B60)
+private val Cream = Color(0xFFF4F7F1)
+private val CardWhite = Color(0xFFFFFFFF)
+private val Amber = Color(0xFFFFC93C)
+private val AmberSoft = Color(0xFFFFF3D6)
+private val Coral = Color(0xFFFF6B4A)
+private val Hairline = Color(0xFFE4EAE2)
 
 private val LightColors = lightColorScheme(
-    primary = CarbonInk,
-    onPrimary = Paper,
-    primaryContainer = InputWash,
-    onPrimaryContainer = CarbonInk,
-    secondary = BodyGraphite,
-    onSecondary = Paper,
-    secondaryContainer = InputWash,
-    onSecondaryContainer = CarbonInk,
-    tertiary = BracketGray,
-    onTertiary = Paper,
-    background = Paper,
-    onBackground = CarbonInk,
-    surface = Paper,
-    onSurface = CarbonInk,
-    surfaceVariant = InputWash,
-    onSurfaceVariant = BodyGraphite,
+    primary = Leaf,
+    onPrimary = CardWhite,
+    primaryContainer = LeafSoft,
+    onPrimaryContainer = LeafDark,
+    secondary = Amber,
+    onSecondary = Ink,
+    secondaryContainer = AmberSoft,
+    onSecondaryContainer = Ink,
+    tertiary = Coral,
+    onTertiary = CardWhite,
+    background = Cream,
+    onBackground = Ink,
+    surface = CardWhite,
+    onSurface = Ink,
+    surfaceVariant = Cream,
+    onSurfaceVariant = InkSoft,
     outline = Hairline,
     outlineVariant = Hairline,
-    error = CarbonInk,
-    onError = Paper
+    error = Coral,
+    onError = CardWhite
 )
+
+private val Sans = FontFamily.SansSerif
 
 private val AppTypography = Typography(
-    displayLarge = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 42.sp),
-    displayMedium = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 38.sp),
-    displaySmall = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 27.sp, lineHeight = 36.sp),
-    headlineLarge = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 25.sp, lineHeight = 34.sp),
-    headlineMedium = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 30.sp),
-    headlineSmall = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 27.sp),
-    titleLarge = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 26.sp),
-    titleMedium = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp),
-    titleSmall = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 22.sp),
-    bodyLarge = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 28.sp),
-    bodyMedium = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 26.sp),
-    bodySmall = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 22.sp),
-    labelLarge = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 24.sp),
-    labelMedium = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 21.sp),
-    labelSmall = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 19.sp)
+    displayLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 32.sp, lineHeight = 40.sp),
+    displayMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 36.sp),
+    displaySmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 25.sp, lineHeight = 32.sp),
+    headlineLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 23.sp, lineHeight = 30.sp),
+    headlineMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 28.sp),
+    headlineSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 26.sp),
+    titleLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 24.sp),
+    titleMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 22.sp),
+    titleSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
+    bodyLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 25.sp),
+    bodyMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 23.sp),
+    bodySmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 20.sp),
+    labelLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 22.sp),
+    labelMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 19.sp),
+    labelSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 17.sp)
 )
 
-// 4px corners on buttons, 6px on panels, 0 on tabs
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(2.dp),
-    small = RoundedCornerShape(4.dp),
-    medium = RoundedCornerShape(6.dp),
-    large = RoundedCornerShape(6.dp),
-    extraLarge = RoundedCornerShape(6.dp)
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(30.dp)
 )
 
 @Composable
