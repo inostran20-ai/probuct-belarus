@@ -32,6 +32,7 @@ else:
 PLUGIN_ID = "video_interest_finder"
 PLUGIN_NAME = "Video Interest Finder"
 REQUIRED_ZWYLIB_VERSION = "3.2.1"
+REQUIRED_ZWYLIB_ASYNC_VERSION = "3.1.1"
 
 try:
     bulletin = (
@@ -41,12 +42,12 @@ except Exception:
     bulletin = None
 
 
-def _zwylib_supported() -> bool:
+def _zwylib_supported(required_version: str = REQUIRED_ZWYLIB_VERSION) -> bool:
     try:
         return bool(
             zwylib is not None
             and hasattr(zwylib, "check_zwylib_version")
-            and zwylib.check_zwylib_version(REQUIRED_ZWYLIB_VERSION)
+            and zwylib.check_zwylib_version(required_version)
         )
     except Exception:
         return False
@@ -77,7 +78,9 @@ class VideoInterestFinderPlugin(BasePlugin):
             dispatcher.register_command("settarget")(self._command_set_target)
         except Exception as exc:
             self.logger.error("Cannot register commands: %s", exc)
-            self._notify("Команды ZwyLib недоступны, настройки работают.", error=True)
+            self._notify(
+                "Настройки работают без команд.", error=True
+            )
             return
         self.logger.info("%s loaded", PLUGIN_NAME)
 
@@ -130,6 +133,12 @@ class VideoInterestFinderPlugin(BasePlugin):
         return [
             Header(text=PLUGIN_NAME),
             Text(
+                text="Статус",
+                subtext=self._menu_value("menu_status", "Готов"),
+                red=self._menu_bool("menu_status_error"),
+                icon="msg_info",
+            ),
+            Text(
                 text="Поиск видео по Telegram-каналам",
                 subtext="Заполните поля или используйте команды.",
                 icon="msg_info",
@@ -170,12 +179,23 @@ class VideoInterestFinderPlugin(BasePlugin):
                 on_change=self._on_menu_target_change,
             ),
             Text(
-                text="Команды",
+                text="Команды (дополнительно)",
                 subtext=(
                     "/addchannel • /setdate • /addinterest • "
                     "/settarget • /findvideos"
                 ),
                 icon="msg_list",
+            ),
+            Text(
+                text="Сохранить настройки",
+                subtext="Применить значения полей выше",
+                on_click=self._on_save_click,
+            ),
+            Text(
+                text="Найти видео",
+                subtext="Запустить поиск с текущими настройками",
+                on_click=self._on_find_click,
+                accent=True,
             ),
         ]
 
@@ -198,6 +218,128 @@ class VideoInterestFinderPlugin(BasePlugin):
     def _on_menu_target_change(self, value: str) -> None:
         self.cfg.target_user = value.strip() or None
         self._save_cfg(sync_menu=False)
+
+    def _set_status(self, text: str, error: bool = False) -> None:
+        def update() -> None:
+            self.set_setting("menu_status_error", error, reload_settings=False)
+            self.set_setting("menu_status", text, reload_settings=True)
+
+        try:
+            from android_utils import run_on_ui_thread
+
+            run_on_ui_thread(update)
+        except Exception as exc:
+            self.logger.warning("Cannot update status: %s", exc)
+            try:
+                update()
+            except Exception as fallback_exc:
+                self.logger.warning("Cannot update status directly: %s", fallback_exc)
+
+    def _menu_value(self, key: str, default: str = "") -> str:
+        try:
+            value = self.get_setting(key, default)
+        except Exception:
+            value = default
+        return str(value or "").strip()
+
+    def _menu_bool(self, key: str, default: bool = False) -> bool:
+        try:
+            return bool(self.get_setting(key, default))
+        except Exception:
+            return default
+
+    def _apply_menu_settings(self) -> None:
+        self.cfg.channels = split_menu_values(
+            self._menu_value("menu_channels", ", ".join(self.cfg.channels))
+        )
+        self.cfg.interests = split_menu_values(
+            self._menu_value("menu_interests", ", ".join(self.cfg.interests))
+        )
+        self.cfg.date_from = (
+            self._menu_value("menu_date_from", self.cfg.date_from or "") or None
+        )
+        self.cfg.date_to = (
+            self._menu_value("menu_date_to", self.cfg.date_to or "") or None
+        )
+        self.cfg.target_user = (
+            self._menu_value("menu_target", self.cfg.target_user or "") or None
+        )
+        self._save_cfg(sync_menu=False)
+
+    def _selected_account(self) -> int:
+        try:
+            from client_utils import get_selected_account
+
+            account = get_selected_account()
+            if account is not None:
+                return account
+        except Exception as exc:
+            self.logger.warning("Cannot get selected account helper: %s", exc)
+        from org.telegram.messenger import UserConfig
+
+        return UserConfig.selectedAccount
+
+    def _on_save_click(self, view: Any) -> None:
+        try:
+            self._apply_menu_settings()
+        except Exception as exc:
+            self._set_status(f"Не удалось сохранить: {exc}", error=True)
+            return
+        if bool(self.cfg.date_from) != bool(self.cfg.date_to):
+            self._set_status("Укажите обе даты", error=True)
+            return
+        if self.cfg.date_from and self.cfg.date_to:
+            try:
+                date_range_timestamps(self.cfg.date_from, self.cfg.date_to)
+            except ValueError as exc:
+                self._set_status(str(exc), error=True)
+                return
+        self._set_status("Настройки сохранены")
+        self._notify("Настройки сохранены")
+
+    def _on_find_click(self, view: Any) -> None:
+        try:
+            self._apply_menu_settings()
+        except Exception as exc:
+            self._set_status(
+                f"Не удалось применить настройки: {exc}", error=True
+            )
+            return
+        if not _zwylib_supported(REQUIRED_ZWYLIB_ASYNC_VERSION):
+            self._set_status(
+                f"Для поиска нужен ZwyLib {REQUIRED_ZWYLIB_ASYNC_VERSION}+",
+                error=True,
+            )
+            return
+        if getattr(self, "_search_running", False):
+            self._set_status("Поиск уже выполняется")
+            return
+        try:
+            account = self._selected_account()
+        except Exception as exc:
+            self._set_status(
+                f"Не удалось определить аккаунт: {exc}", error=True
+            )
+            return
+        self._search_running = True
+        self._set_status("Запуск поиска...")
+        try:
+            zwylib.async_manager.submit(
+                self._run_settings_find(account), owner=PLUGIN_ID
+            )
+        except Exception as exc:
+            self._search_running = False
+            self._set_status(
+                f"Не удалось запустить поиск: {exc}", error=True
+            )
+
+    async def _run_settings_find(self, account: int) -> None:
+        try:
+            await self._command_find_videos(None, account)
+        except Exception as exc:
+            self._set_status(f"Ошибка поиска: {exc}", error=True)
+        finally:
+            self._search_running = False
 
     async def _command_add_channel(
         self, params: Any, account: int, channel: str
@@ -255,18 +397,22 @@ class VideoInterestFinderPlugin(BasePlugin):
     async def _command_find_videos(self, params: Any, account: int) -> None:
         if not self.cfg.channels:
             self._notify(
-                "Сначала добавьте канал: /addchannel @channel", error=True
+                "Добавьте канал в настройках плагина",
+                error=True,
             )
+            self._set_status("Добавьте канал в настройках", error=True)
             return
         if not self.cfg.date_from or not self.cfg.date_to:
             self._notify(
-                "Сначала задайте даты: /setdate 2026-01-27 2026-01-28",
+                "Укажите обе даты в настройках",
                 error=True,
             )
+            self._set_status("Укажите даты в настройках", error=True)
             return
         if not self.cfg.interests:
-            self._notify(
-                "Сначала добавьте интересы: /addinterest ...", error=True
+            self._notify("Добавьте интересы в настройках", error=True)
+            self._set_status(
+                "Добавьте интересы в настройках", error=True
             )
             return
         try:
@@ -275,13 +421,16 @@ class VideoInterestFinderPlugin(BasePlugin):
             )
         except ValueError as exc:
             self._notify(str(exc), error=True)
+            self._set_status(str(exc), error=True)
             return
 
         features = extract_features(self.cfg.interests)
         self._notify("Идёт поиск видео...")
+        self._set_status(f"Поиск: 0/{len(self.cfg.channels)}")
         found: list[tuple[Any, list[Any]]] = []
         errors: list[str] = []
-        for channel in self.cfg.channels:
+        for index, channel in enumerate(self.cfg.channels, start=1):
+            self._set_status(f"Поиск: {index}/{len(self.cfg.channels)} — {channel}")
             try:
                 source_peer, messages = await fetch_channel_history(
                     account, channel, date_from, date_to
@@ -304,19 +453,24 @@ class VideoInterestFinderPlugin(BasePlugin):
                     "Не удалось прочитать каналы: " + "; ".join(errors),
                     error=True,
                 )
+                self._set_status("Не удалось прочитать каналы", error=True)
             else:
                 self._notify("Ничего не найдено.")
+                self._set_status("Ничего не найдено")
             return
 
         target = self.cfg.target_user or "saved"
+        self._set_status("Поиск завершён, подготовка пересылки...")
         try:
             target_peer = await resolve_peer(account, target)
         except Exception as exc:
             self._notify(f"Цель не найдена: {exc}", error=True)
+            self._set_status(f"Цель не найдена: {exc}", error=True)
             return
 
         forwarded = 0
         for source_peer, videos in found:
+            self._set_status(f"Отправка видео: {forwarded}")
             try:
                 forwarded += await forward_messages(
                     account, source_peer, target_peer, videos
@@ -330,3 +484,6 @@ class VideoInterestFinderPlugin(BasePlugin):
             self._notify(
                 "Часть видео не отправлена: " + "; ".join(errors), error=True
             )
+        self._set_status(
+            f"Готово: отправлено {forwarded} видео", error=bool(errors)
+        )

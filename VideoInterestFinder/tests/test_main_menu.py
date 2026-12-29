@@ -42,6 +42,15 @@ class Bulletin:
         pass
 
 
+class AsyncManager:
+    def __init__(self) -> None:
+        self.owners = []
+
+    def submit(self, coro, owner=None) -> None:
+        self.owners.append(owner)
+        coro.close()
+
+
 class MainMenuTests(unittest.TestCase):
     def test_settings_survive_command_registration_error(self) -> None:
         base_plugin = types.ModuleType("base_plugin")
@@ -75,12 +84,34 @@ class MainMenuTests(unittest.TestCase):
             plugin = module.VideoInterestFinderPlugin()
             plugin.on_plugin_load()
             settings = plugin.create_settings()
+            async_manager = AsyncManager()
+            zwylib.async_manager = async_manager
+            plugin._selected_account = lambda: 0
+            plugin._set_status = lambda *args, **kwargs: None
+            plugin._on_find_click(None)
 
         self.assertTrue(settings)
+        self.assertEqual(async_manager.owners, [module.PLUGIN_ID])
         self.assertIn(
             "menu_channels",
             {getattr(setting, "key", None) for setting in settings},
         )
+        self.assertIn(
+            "Найти видео",
+            {getattr(setting, "text", None) for setting in settings},
+        )
+        plugin.settings.update(
+            {
+                "menu_channels": "@one, @two",
+                "menu_interests": "обзор, видео, новости",
+                "menu_date_from": "2026-01-01",
+                "menu_date_to": "2026-01-02",
+                "menu_target": "@target",
+            }
+        )
+        plugin._apply_menu_settings()
+        self.assertEqual(plugin.cfg.channels, ["@one", "@two"])
+        self.assertEqual(plugin.cfg.target_user, "@target")
 
 
 if __name__ == "__main__":
