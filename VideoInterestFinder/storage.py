@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from calendar import monthrange
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -11,6 +12,9 @@ class PluginConfig:
     channels: list[str] = field(default_factory=list)
     date: str | None = None
     target_user: str | None = None
+    quick_months: int = 1
+    quick_min_minutes: int = 1
+    quick_max_minutes: int = 8
 
     @classmethod
     def from_dict(cls, data: Any) -> PluginConfig:
@@ -22,6 +26,13 @@ class PluginConfig:
                 data.get("date_from")
             ),
             target_user=_optional_string(data.get("target_user")),
+            quick_months=_positive_int_or_default(data.get("quick_months"), 1),
+            quick_min_minutes=_positive_int_or_default(
+                data.get("quick_min_minutes"), 1
+            ),
+            quick_max_minutes=_positive_int_or_default(
+                data.get("quick_max_minutes"), 8
+            ),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -29,6 +40,9 @@ class PluginConfig:
             "channels": self.channels,
             "date": self.date,
             "target_user": self.target_user,
+            "quick_months": self.quick_months,
+            "quick_min_minutes": self.quick_min_minutes,
+            "quick_max_minutes": self.quick_max_minutes,
         }
 
 
@@ -42,6 +56,23 @@ def _optional_string(value: Any) -> str | None:
     if not isinstance(value, str) or not value.strip():
         return None
     return value.strip()
+
+
+def parse_positive_int(value: Any) -> int:
+    try:
+        parsed = int(str(value).strip())
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Введите целое положительное число") from exc
+    if parsed <= 0:
+        raise ValueError("Значение должно быть больше нуля")
+    return parsed
+
+
+def _positive_int_or_default(value: Any, default: int) -> int:
+    try:
+        return parse_positive_int(value)
+    except ValueError:
+        return default
 
 
 def loads_config(raw: str) -> PluginConfig:
@@ -68,3 +99,20 @@ def parse_date(value: str) -> datetime:
 def day_timestamps(value: str) -> tuple[int, int]:
     start = parse_date(value)
     return int(start.timestamp()), int((start + timedelta(days=1)).timestamp())
+
+
+def quick_range_timestamps(
+    months: int, now: datetime | None = None
+) -> tuple[int, int]:
+    months = parse_positive_int(months)
+    end = now or datetime.now(timezone.utc)
+    if end.tzinfo is None:
+        end = end.replace(tzinfo=timezone.utc)
+    else:
+        end = end.astimezone(timezone.utc)
+    month_index = end.year * 12 + end.month - 1 - months
+    year, month_index = divmod(month_index, 12)
+    month = month_index + 1
+    day = min(end.day, monthrange(year, month)[1])
+    start = end.replace(year=year, month=month, day=day)
+    return int(start.timestamp()), int(end.timestamp())

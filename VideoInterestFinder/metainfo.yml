@@ -1,8 +1,8 @@
 id: video_interest_finder
 name: Video Interest Finder
-description: Ищет все видео в Telegram-каналах за выбранный в календаре день и пересылает их в выбранный чат.
+description: Ищет видео в Telegram-каналах за выбранный день или быстро за последние месяцы с фильтром длительности.
 author: He
-version: "1.4.1"
+version: "1.5.0"
 icon: exteraPlugins/1
 category:
   - tools

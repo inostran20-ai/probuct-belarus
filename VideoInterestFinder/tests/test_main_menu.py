@@ -12,6 +12,15 @@ class Setting:
         self.__dict__.update(kwargs)
 
 
+class MenuItemData:
+    def __init__(self, **kwargs) -> None:
+        self.__dict__.update(kwargs)
+
+
+class MenuItemType:
+    MAIN_MENU = "main_menu"
+
+
 class Logger:
     def info(self, *args) -> None:
         pass
@@ -33,6 +42,13 @@ class BasePlugin:
 
     def set_setting(self, key, value, reload_settings=False) -> None:
         self.settings[key] = value
+
+    def add_menu_item(self, item):
+        self.menu_item = item
+        return item.item_id
+
+    def remove_menu_item(self, item_id) -> bool:
+        return True
 
 
 class Bulletin:
@@ -65,6 +81,8 @@ class MainMenuTests(unittest.TestCase):
     def test_settings_survive_command_registration_error(self) -> None:
         base_plugin = types.ModuleType("base_plugin")
         base_plugin.BasePlugin = BasePlugin
+        base_plugin.MenuItemData = MenuItemData
+        base_plugin.MenuItemType = MenuItemType
         ui = types.ModuleType("ui")
         ui_settings = types.ModuleType("ui.settings")
         ui_settings.Header = Setting
@@ -100,6 +118,8 @@ class MainMenuTests(unittest.TestCase):
             plugin._on_find_click(None)
 
         self.assertTrue(settings)
+        self.assertEqual(plugin._menu_item_id, "video_interest_finder_quick_search")
+        self.assertEqual(plugin.menu_item.menu_type, "main_menu")
         self.assertEqual(async_manager.owners, [module.PLUGIN_ID])
         self.assertIn(
             "menu_channels",
@@ -157,6 +177,25 @@ class MainMenuTests(unittest.TestCase):
         asyncio.run(plugin._command_find_videos(None, 0))
         self.assertEqual(calls["forwarded"], 1)
         self.assertEqual(calls["date_range"][1] - calls["date_range"][0], 86400)
+
+        quick_calls = {}
+
+        def fake_quick_range(months):
+            quick_calls["months"] = months
+            return 100, 200
+
+        def fake_duration_filter(messages, min_seconds, max_seconds):
+            quick_calls["duration"] = (min_seconds, max_seconds)
+            return messages
+
+        module.quick_range_timestamps = fake_quick_range
+        module.filter_videos_by_duration = fake_duration_filter
+        plugin.cfg.quick_months = 2
+        plugin.cfg.quick_min_minutes = 2
+        plugin.cfg.quick_max_minutes = 5
+        asyncio.run(plugin._find_videos(0, quick=True))
+        self.assertEqual(quick_calls["months"], 2)
+        self.assertEqual(quick_calls["duration"], (120, 300))
 
 
 if __name__ == "__main__":

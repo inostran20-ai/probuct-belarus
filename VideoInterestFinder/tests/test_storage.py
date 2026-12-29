@@ -1,5 +1,6 @@
 import json
 import unittest
+from datetime import datetime, timezone
 
 from storage import (
     PluginConfig,
@@ -7,6 +8,7 @@ from storage import (
     dump_config,
     loads_config,
     parse_date,
+    quick_range_timestamps,
     split_menu_values,
 )
 
@@ -17,6 +19,9 @@ class StorageTests(unittest.TestCase):
             channels=["@channel"],
             date="2026-01-27",
             target_user="@target",
+            quick_months=2,
+            quick_min_minutes=2,
+            quick_max_minutes=5,
         )
 
         restored = loads_config(dump_config(config))
@@ -52,6 +57,15 @@ class StorageTests(unittest.TestCase):
     def test_invalid_date_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             day_timestamps("27-01-2026")
+
+    def test_quick_range_subtracts_calendar_month(self) -> None:
+        now = datetime(2026, 3, 31, 12, tzinfo=timezone.utc)
+
+        start, end = quick_range_timestamps(1, now)
+
+        expected = datetime(2026, 2, 28, 12, tzinfo=timezone.utc)
+        self.assertEqual(start, int(expected.timestamp()))
+        self.assertEqual(end, int(now.timestamp()))
 
     def test_menu_values_are_trimmed_and_empty_values_are_removed(self) -> None:
         self.assertEqual(

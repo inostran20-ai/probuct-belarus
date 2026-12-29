@@ -4,10 +4,12 @@ from unittest.mock import patch
 import telegram
 from telegram import (
     filter_messages_by_date,
+    filter_videos_by_duration,
     forward_messages,
     is_video_message,
     iter_values,
     resolve_peer,
+    video_duration,
 )
 
 
@@ -26,7 +28,8 @@ class JavaList:
 
 
 class DocumentAttributeVideo:
-    pass
+    def __init__(self, duration=None) -> None:
+        self.duration = duration
 
 
 class Message:
@@ -54,6 +57,33 @@ class TelegramTests(unittest.TestCase):
         media = type("Media", (), {"document": document})()
 
         self.assertTrue(is_video_message(Message(1, media)))
+
+    def test_duration_filter_uses_video_attributes(self) -> None:
+        def video_with_duration(duration):
+            document = type(
+                "Document",
+                (),
+                {
+                    "mime_type": "video/mp4",
+                    "attributes": [DocumentAttributeVideo(duration)],
+                },
+            )()
+            media = type("Media", (), {"document": document})()
+            return Message(1, media)
+
+        short = video_with_duration(30)
+        minimum = video_with_duration(60)
+        maximum = video_with_duration(480)
+        long = video_with_duration(481)
+        unknown = video_with_duration(None)
+
+        self.assertEqual(video_duration(minimum), 60)
+        self.assertEqual(
+            filter_videos_by_duration(
+                [short, minimum, maximum, long, unknown], 60, 480
+            ),
+            [minimum, maximum],
+        )
 
     def test_ignores_non_video_messages(self) -> None:
         self.assertFalse(is_video_message(Message(1)))

@@ -150,6 +150,41 @@ def is_video_message(message: Any) -> bool:
     )
 
 
+def video_duration(message: Any) -> int | None:
+    media = getattr(message, "media", None)
+    document = getattr(media, "document", None)
+    for attribute in iter_values(getattr(document, "attributes", None)):
+        duration = getattr(attribute, "duration", None)
+        if duration is not None:
+            try:
+                return int(duration)
+            except (TypeError, ValueError):
+                pass
+    for owner in (media, message):
+        duration = getattr(owner, "duration", None)
+        if duration is not None:
+            try:
+                return int(duration)
+            except (TypeError, ValueError):
+                pass
+    return None
+
+
+def filter_videos_by_duration(
+    messages: list[Any], min_seconds: int, max_seconds: int
+) -> list[Any]:
+    if min_seconds > max_seconds:
+        raise ValueError("Минимум больше максимума")
+    filtered = []
+    for message in messages:
+        if not is_video_message(message):
+            continue
+        duration = video_duration(message)
+        if duration is not None and min_seconds <= duration <= max_seconds:
+            filtered.append(message)
+    return filtered
+
+
 def filter_messages_by_date(
     messages: list[Any], date_from: int, date_to: int
 ) -> list[Any]:
