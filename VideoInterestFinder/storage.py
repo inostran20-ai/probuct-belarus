@@ -56,6 +56,10 @@ def dump_config(config: PluginConfig) -> str:
     return json.dumps(config.to_dict(), ensure_ascii=False)
 
 
+def split_menu_lines(value: str) -> list[str]:
+    return [line.strip() for line in value.splitlines() if line.strip()]
+
+
 def parse_date(value: str) -> datetime:
     try:
         parsed = datetime.strptime(value, "%Y-%m-%d")

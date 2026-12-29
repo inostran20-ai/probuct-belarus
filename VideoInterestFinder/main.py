@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from base_plugin import BasePlugin
+from ui.settings import EditText, Header, Input, Text
 
 from interest import extract_features, matches_interest
 from storage import (
@@ -10,6 +11,7 @@ from storage import (
     date_range_timestamps,
     dump_config,
     loads_config,
+    split_menu_lines,
 )
 from telegram import (
     fetch_channel_history,
@@ -86,8 +88,19 @@ class VideoInterestFinderPlugin(BasePlugin):
             self.logger.warning("Cannot parse saved config: %s", exc)
             return PluginConfig()
 
-    def _save_cfg(self) -> None:
-        self.set_setting("cfg", dump_config(self.cfg))
+    def _save_cfg(self, sync_menu: bool = True) -> None:
+        self.set_setting("cfg", dump_config(self.cfg), reload_settings=False)
+        if not sync_menu:
+            return
+        menu_values = {
+            "menu_channels": "\n".join(self.cfg.channels),
+            "menu_interests": "\n".join(self.cfg.interests),
+            "menu_date_from": self.cfg.date_from or "",
+            "menu_date_to": self.cfg.date_to or "",
+            "menu_target": self.cfg.target_user or "",
+        }
+        for key, value in menu_values.items():
+            self.set_setting(key, value, reload_settings=False)
 
     def _notify(self, text: str, error: bool = False) -> None:
         if bulletin is not None:
@@ -99,6 +112,83 @@ class VideoInterestFinderPlugin(BasePlugin):
             self.logger.error(text)
         else:
             self.logger.info(text)
+
+    def create_settings(self) -> list[Any]:
+        cfg = self._load_cfg()
+        self.cfg = cfg
+        return [
+            Header(text=PLUGIN_NAME),
+            Text(
+                text="Поиск видео по Telegram-каналам",
+                subtext="Заполните поля или используйте команды.",
+                icon="msg_info",
+            ),
+            EditText(
+                key="menu_channels",
+                hint="Каналы: по одному на строку",
+                default="\n".join(cfg.channels),
+                multiline=True,
+                max_length=4000,
+                on_change=self._on_menu_channels_change,
+            ),
+            EditText(
+                key="menu_interests",
+                hint="Примеры интересов: по одному на строку",
+                default="\n".join(cfg.interests),
+                multiline=True,
+                max_length=4000,
+                on_change=self._on_menu_interests_change,
+            ),
+            Input(
+                key="menu_date_from",
+                text="Дата начала",
+                default=cfg.date_from or "",
+                subtext="Формат YYYY-MM-DD, UTC",
+                on_change=self._on_menu_date_from_change,
+            ),
+            Input(
+                key="menu_date_to",
+                text="Дата окончания",
+                default=cfg.date_to or "",
+                subtext="Формат YYYY-MM-DD, UTC",
+                on_change=self._on_menu_date_to_change,
+            ),
+            Input(
+                key="menu_target",
+                text="Цель пересылки",
+                default=cfg.target_user or "",
+                subtext="@username, ID или пусто для Saved Messages",
+                on_change=self._on_menu_target_change,
+            ),
+            Text(
+                text="Команды",
+                subtext=(
+                    "/addchannel • /setdate • /addinterest • "
+                    "/settarget • /findvideos"
+                ),
+                icon="msg_list",
+            ),
+        ]
+
+    def _on_menu_channels_change(self, value: str) -> None:
+        self.cfg.channels = split_menu_lines(value)
+        self._save_cfg(sync_menu=False)
+
+    def _on_menu_interests_change(self, value: str) -> None:
+        self.cfg.interests = split_menu_lines(value)
+        self._save_cfg(sync_menu=False)
+
+    def _on_menu_date_from_change(self, value: str) -> None:
+        self.cfg.date_from = value.strip() or None
+        self._save_cfg(sync_menu=False)
+
+    def _on_menu_date_to_change(self, value: str) -> None:
+        self.cfg.date_to = value.strip() or None
+        self._save_cfg(sync_menu=False)
+
+    def _on_menu_target_change(self, value: str) -> None:
+        self.cfg.target_user = value.strip() or None
+        self._save_cfg(sync_menu=False)
 
     async def _command_add_channel(
         self, params: Any, account: int, channel: str
