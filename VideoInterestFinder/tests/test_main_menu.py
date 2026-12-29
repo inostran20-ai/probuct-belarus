@@ -19,6 +19,7 @@ class MenuItemData:
 
 class MenuItemType:
     MAIN_MENU = "main_menu"
+    CHAT_ACTION_MENU = "chat_action_menu"
 
 
 class Logger:
@@ -119,7 +120,7 @@ class MainMenuTests(unittest.TestCase):
 
         self.assertTrue(settings)
         self.assertEqual(plugin._menu_item_id, "video_interest_finder_quick_search")
-        self.assertEqual(plugin.menu_item.menu_type, "main_menu")
+        self.assertEqual(plugin.menu_item.menu_type, "chat_action_menu")
         self.assertEqual(async_manager.owners, [module.PLUGIN_ID])
         self.assertIn(
             "menu_channels",
@@ -180,8 +181,8 @@ class MainMenuTests(unittest.TestCase):
 
         quick_calls = {}
 
-        def fake_quick_range(months):
-            quick_calls["months"] = months
+        def fake_quick_range(date_from):
+            quick_calls["date_from"] = date_from
             return 100, 200
 
         def fake_duration_filter(messages, min_seconds, max_seconds):
@@ -190,12 +191,20 @@ class MainMenuTests(unittest.TestCase):
 
         module.quick_range_timestamps = fake_quick_range
         module.filter_videos_by_duration = fake_duration_filter
-        plugin.cfg.quick_months = 2
+        plugin.cfg.quick_date_from = "2026-01-01"
         plugin.cfg.quick_min_minutes = 2
         plugin.cfg.quick_max_minutes = 5
         asyncio.run(plugin._find_videos(0, quick=True))
-        self.assertEqual(quick_calls["months"], 2)
+        self.assertEqual(quick_calls["date_from"], "2026-01-01")
         self.assertEqual(quick_calls["duration"], (120, 300))
+
+        captured = {}
+        plugin._start_search = lambda **kwargs: captured.update(kwargs)
+        plugin._on_menu_quick_search(
+            {"account": 0, "dialog_id": -1000000000123}
+        )
+        self.assertEqual(captured["source"], "-1000000000123")
+        self.assertTrue(captured["quick"])
 
 
 if __name__ == "__main__":

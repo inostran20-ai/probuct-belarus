@@ -19,7 +19,7 @@ class StorageTests(unittest.TestCase):
             channels=["@channel"],
             date="2026-01-27",
             target_user="@target",
-            quick_months=2,
+            quick_date_from="2026-01-01",
             quick_min_minutes=2,
             quick_max_minutes=5,
         )
@@ -61,11 +61,15 @@ class StorageTests(unittest.TestCase):
     def test_quick_range_subtracts_calendar_month(self) -> None:
         now = datetime(2026, 3, 31, 12, tzinfo=timezone.utc)
 
-        start, end = quick_range_timestamps(1, now)
+        start, end = quick_range_timestamps(None, now)
 
         expected = datetime(2026, 2, 28, 12, tzinfo=timezone.utc)
         self.assertEqual(start, int(expected.timestamp()))
         self.assertEqual(end, int(now.timestamp()))
+        selected_start, _ = quick_range_timestamps("2026-01-15", now)
+        self.assertEqual(
+            selected_start, int(parse_date("2026-01-15").timestamp())
+        )
 
     def test_menu_values_are_trimmed_and_empty_values_are_removed(self) -> None:
         self.assertEqual(

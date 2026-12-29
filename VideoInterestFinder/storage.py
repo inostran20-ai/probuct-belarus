@@ -12,7 +12,7 @@ class PluginConfig:
     channels: list[str] = field(default_factory=list)
     date: str | None = None
     target_user: str | None = None
-    quick_months: int = 1
+    quick_date_from: str | None = None
     quick_min_minutes: int = 1
     quick_max_minutes: int = 8
 
@@ -26,7 +26,7 @@ class PluginConfig:
                 data.get("date_from")
             ),
             target_user=_optional_string(data.get("target_user")),
-            quick_months=_positive_int_or_default(data.get("quick_months"), 1),
+            quick_date_from=_optional_string(data.get("quick_date_from")),
             quick_min_minutes=_positive_int_or_default(
                 data.get("quick_min_minutes"), 1
             ),
@@ -40,7 +40,7 @@ class PluginConfig:
             "channels": self.channels,
             "date": self.date,
             "target_user": self.target_user,
-            "quick_months": self.quick_months,
+            "quick_date_from": self.quick_date_from,
             "quick_min_minutes": self.quick_min_minutes,
             "quick_max_minutes": self.quick_max_minutes,
         }
@@ -102,17 +102,21 @@ def day_timestamps(value: str) -> tuple[int, int]:
 
 
 def quick_range_timestamps(
-    months: int, now: datetime | None = None
+    date_from: str | None = None, now: datetime | None = None
 ) -> tuple[int, int]:
-    months = parse_positive_int(months)
     end = now or datetime.now(timezone.utc)
     if end.tzinfo is None:
         end = end.replace(tzinfo=timezone.utc)
     else:
         end = end.astimezone(timezone.utc)
-    month_index = end.year * 12 + end.month - 1 - months
-    year, month_index = divmod(month_index, 12)
-    month = month_index + 1
-    day = min(end.day, monthrange(year, month)[1])
-    start = end.replace(year=year, month=month, day=day)
+    if date_from:
+        start = parse_date(date_from)
+        if start > end:
+            raise ValueError("Дата начала позже текущей даты")
+    else:
+        month_index = end.year * 12 + end.month - 2
+        year, month_index = divmod(month_index, 12)
+        month = month_index + 1
+        day = min(end.day, monthrange(year, month)[1])
+        start = end.replace(year=year, month=month, day=day)
     return int(start.timestamp()), int(end.timestamp())

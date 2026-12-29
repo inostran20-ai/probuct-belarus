@@ -112,11 +112,9 @@ class VideoInterestFinderPlugin(BasePlugin):
         try:
             self._menu_item_id = self.add_menu_item(
                 MenuItemData(
-                    menu_type=MenuItemType.MAIN_MENU,
-                    text="Video Interest Finder — быстрый поиск",
-                    subtext=(
-                        "Новые видео и длительность"
-                    ),
+                    menu_type=MenuItemType.CHAT_ACTION_MENU,
+                    text="Быстрый поиск",
+                    subtext="Видео из открытого чата",
                     icon="msg_plugins",
                     item_id=f"{PLUGIN_ID}_quick_search",
                     on_click=self._on_menu_quick_search,
@@ -144,7 +142,6 @@ class VideoInterestFinderPlugin(BasePlugin):
         menu_values = {
             "menu_channels": ", ".join(self.cfg.channels),
             "menu_target": self.cfg.target_user or "",
-            "menu_quick_months": str(self.cfg.quick_months),
             "menu_quick_min_minutes": str(self.cfg.quick_min_minutes),
             "menu_quick_max_minutes": str(self.cfg.quick_max_minutes),
         }
@@ -204,12 +201,11 @@ class VideoInterestFinderPlugin(BasePlugin):
                 on_change=self._on_menu_target_change,
             ),
             Header(text="Быстрый поиск"),
-            Input(
-                key="menu_quick_months",
-                text="Период, месяцев",
-                default=str(cfg.quick_months),
-                subtext="По умолчанию: 1 месяц",
-                on_change=self._on_menu_quick_months_change,
+            Text(
+                text=cfg.quick_date_from or "Дата начала",
+                subtext="Календарь; по умолчанию последний месяц",
+                icon="msg_calendar",
+                on_click=self._on_quick_calendar_click,
             ),
             Input(
                 key="menu_quick_min_minutes",
@@ -244,7 +240,7 @@ class VideoInterestFinderPlugin(BasePlugin):
             Text(
                 text="Быстрый поиск",
                 subtext=(
-                    f"{cfg.quick_months} мес., "
+                    f"с {cfg.quick_date_from or 'последнего месяца'}, "
                     f"{cfg.quick_min_minutes}–{cfg.quick_max_minutes} мин"
                 ),
                 on_click=self._on_quick_find_click,
@@ -269,9 +265,6 @@ class VideoInterestFinderPlugin(BasePlugin):
         setattr(self.cfg, field, parsed)
         self._save_cfg(sync_menu=False)
 
-    def _on_menu_quick_months_change(self, value: str) -> None:
-        self._set_quick_value("quick_months", value, "Период")
-
     def _on_menu_quick_min_minutes_change(self, value: str) -> None:
         self._set_quick_value(
             "quick_min_minutes", value, "Минимальная длительность"
@@ -282,17 +275,32 @@ class VideoInterestFinderPlugin(BasePlugin):
             "quick_max_minutes", value, "Максимальная длительность"
         )
 
-    def _calendar_initial_date(self) -> tuple[int, int, int]:
-        if self.cfg.date:
+    def _calendar_initial_date(self, target: str = "date") -> tuple[int, int, int]:
+        value = (
+            self.cfg.quick_date_from
+            if target == "quick_date_from"
+            else self.cfg.date
+        )
+        if value:
             try:
-                parsed = parse_date(self.cfg.date)
+                parsed = parse_date(value)
                 return parsed.year, parsed.month - 1, parsed.day
             except ValueError:
                 pass
+        if target == "quick_date_from":
+            start, _ = quick_range_timestamps(None)
+            parsed = datetime.fromtimestamp(start, timezone.utc)
+            return parsed.year, parsed.month - 1, parsed.day
         now = datetime.now(timezone.utc)
         return now.year, now.month - 1, now.day
 
     def _on_calendar_click(self, view: Any) -> None:
+        self._show_calendar("date")
+
+    def _on_quick_calendar_click(self, view: Any) -> None:
+        self._show_calendar("quick_date_from")
+
+    def _show_calendar(self, target: str) -> None:
         try:
             from android.app import DatePickerDialog
             from client_utils import get_last_fragment
@@ -311,20 +319,28 @@ class VideoInterestFinderPlugin(BasePlugin):
                 def onDateSet(
                     self, dialog_view: Any, year: int, month: int, day: int
                 ) -> None:
-                    plugin._on_calendar_date(year, month, day)
+                    plugin._on_calendar_date(year, month, day, target)
 
             self._calendar_listener = DateSetListener()
             dialog = DatePickerDialog(
-                activity, self._calendar_listener, *self._calendar_initial_date()
+                activity,
+                self._calendar_listener,
+                *self._calendar_initial_date(target),
             )
             dialog.show()
         except Exception as exc:
             self._set_status(f"Календарь недоступен: {exc}", error=True)
 
-    def _on_calendar_date(self, year: int, month: int, day: int) -> None:
-        self.cfg.date = f"{year:04d}-{month + 1:02d}-{day:02d}"
+    def _on_calendar_date(
+        self, year: int, month: int, day: int, target: str = "date"
+    ) -> None:
+        value = f"{year:04d}-{month + 1:02d}-{day:02d}"
+        if target == "quick_date_from":
+            self.cfg.quick_date_from = value
+        else:
+            self.cfg.date = value
         self._save_cfg()
-        self._set_status(f"Дата: {self.cfg.date}")
+        self._set_status(f"Дата: {value}")
 
     def _set_status(self, text: str, error: bool = False) -> None:
         def update() -> None:
@@ -361,9 +377,6 @@ class VideoInterestFinderPlugin(BasePlugin):
         )
         self.cfg.target_user = (
             self._menu_value("menu_target", self.cfg.target_user or "") or None
-        )
-        self.cfg.quick_months = parse_positive_int(
-            self._menu_value("menu_quick_months", str(self.cfg.quick_months))
         )
         self.cfg.quick_min_minutes = parse_positive_int(
             self._menu_value(
@@ -406,6 +419,12 @@ class VideoInterestFinderPlugin(BasePlugin):
             except ValueError as exc:
                 self._set_status(str(exc), error=True)
                 return
+        if self.cfg.quick_date_from:
+            try:
+                quick_range_timestamps(self.cfg.quick_date_from)
+            except ValueError as exc:
+                self._set_status(str(exc), error=True)
+                return
         self._set_status("Настройки сохранены")
         self._notify("Настройки сохранены")
 
@@ -440,19 +459,48 @@ class VideoInterestFinderPlugin(BasePlugin):
             return
         self._start_search(quick=True)
 
+    def _menu_source(self, context: Any) -> str | None:
+        if not hasattr(context, "get"):
+            return None
+        dialog_id = context.get("dialog_id")
+        if dialog_id:
+            return str(int(dialog_id))
+        chat_id = context.get("chatId")
+        if chat_id is None:
+            return None
+        chat_id = int(chat_id)
+        chat = context.get("chat")
+        class_name = type(chat).__name__.casefold() if chat is not None else ""
+        if "channel" in class_name:
+            return str(-1000000000000 - chat_id)
+        if "chat" in class_name:
+            return str(-chat_id)
+        return str(chat_id)
+
     def _on_menu_quick_search(self, context: Any) -> None:
         try:
             self.cfg = self._load_cfg()
             account = context.get("account") if hasattr(context, "get") else None
+            source = self._menu_source(context)
         except Exception as exc:
             self._set_status(
                 f"Не удалось запустить быстрый поиск: {exc}",
                 error=True,
             )
             return
-        self._start_search(account=account, quick=True)
+        if source is None:
+            self._set_status(
+                "Не удалось определить открытый чат", error=True
+            )
+            return
+        self._start_search(account=account, quick=True, source=source)
 
-    def _start_search(self, account: int | None = None, quick: bool = False) -> None:
+    def _start_search(
+        self,
+        account: int | None = None,
+        quick: bool = False,
+        source: str | None = None,
+    ) -> None:
         if not _zwylib_async_available():
             self._set_status(
                 f"Для поиска нужна ZwyLib {MIN_ZWYLIB_VERSION}+",
@@ -483,7 +531,9 @@ class VideoInterestFinderPlugin(BasePlugin):
             "Быстрый поиск..." if quick else "Запуск поиска..."
         )
         try:
-            self._submit_task(self._run_settings_find(account, quick=quick))
+            self._submit_task(
+                self._run_settings_find(account, quick=quick, source=source)
+            )
         except Exception as exc:
             self._search_running = False
             self._set_status(
@@ -491,10 +541,13 @@ class VideoInterestFinderPlugin(BasePlugin):
             )
 
     async def _run_settings_find(
-        self, account: int, quick: bool = False
+        self,
+        account: int,
+        quick: bool = False,
+        source: str | None = None,
     ) -> None:
         try:
-            await self._find_videos(account, quick=quick)
+            await self._find_videos(account, quick=quick, source=source)
         except Exception as exc:
             self._set_status(f"Ошибка поиска: {exc}", error=True)
         finally:
@@ -523,8 +576,11 @@ class VideoInterestFinderPlugin(BasePlugin):
     async def _command_find_videos(self, params: Any, account: int) -> None:
         await self._find_videos(account, quick=False)
 
-    async def _find_videos(self, account: int, quick: bool) -> None:
-        if not self.cfg.channels:
+    async def _find_videos(
+        self, account: int, quick: bool, source: str | None = None
+    ) -> None:
+        channels = [source] if source is not None else self.cfg.channels
+        if not channels:
             self._notify(
                 "Добавьте канал в настройках плагина",
                 error=True,
@@ -540,7 +596,7 @@ class VideoInterestFinderPlugin(BasePlugin):
                 return
             try:
                 date_from, date_to = quick_range_timestamps(
-                    self.cfg.quick_months
+                    self.cfg.quick_date_from
                 )
             except ValueError as exc:
                 self._set_status(str(exc), error=True)
@@ -559,16 +615,17 @@ class VideoInterestFinderPlugin(BasePlugin):
 
         self._notify("Идёт поиск видео...")
         if quick:
+            start_label = self.cfg.quick_date_from or "последнего месяца"
             self._set_status(
-                f"Быстрый поиск: {self.cfg.quick_months} мес., "
+                f"Быстрый поиск: с {start_label}, "
                 f"{self.cfg.quick_min_minutes}–{self.cfg.quick_max_minutes} мин"
             )
         else:
-            self._set_status(f"Поиск: 0/{len(self.cfg.channels)}")
+            self._set_status(f"Поиск: 0/{len(channels)}")
         found: list[tuple[Any, list[Any]]] = []
         errors: list[str] = []
-        for index, channel in enumerate(self.cfg.channels, start=1):
-            self._set_status(f"Поиск: {index}/{len(self.cfg.channels)} — {channel}")
+        for index, channel in enumerate(channels, start=1):
+            self._set_status(f"Поиск: {index}/{len(channels)} — {channel}")
             try:
                 source_peer, messages = await fetch_channel_history(
                     account, channel, date_from, date_to
