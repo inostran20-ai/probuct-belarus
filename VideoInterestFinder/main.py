@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from base_plugin import BasePlugin
-from ui.settings import EditText, Header, Input, Text
+from ui.settings import Header, Input, Text
 
 from interest import extract_features, matches_interest
 from storage import (
@@ -11,7 +11,7 @@ from storage import (
     date_range_timestamps,
     dump_config,
     loads_config,
-    split_menu_lines,
+    split_menu_values,
 )
 from telegram import (
     fetch_channel_history,
@@ -67,13 +67,18 @@ class VideoInterestFinderPlugin(BasePlugin):
                 error=True,
             )
             return
-        self.ctx = zwylib.plugin_context(PLUGIN_ID)
-        dispatcher = self.ctx.dispatcher("/", commands_priority=10)
-        dispatcher.register_command("addchannel")(self._command_add_channel)
-        dispatcher.register_command("setdate")(self._command_set_date)
-        dispatcher.register_command("addinterest")(self._command_add_interest)
-        dispatcher.register_command("findvideos")(self._command_find_videos)
-        dispatcher.register_command("settarget")(self._command_set_target)
+        try:
+            self.ctx = zwylib.plugin_context(PLUGIN_ID)
+            dispatcher = self.ctx.dispatcher("/", commands_priority=10)
+            dispatcher.register_command("addchannel")(self._command_add_channel)
+            dispatcher.register_command("setdate")(self._command_set_date)
+            dispatcher.register_command("addinterest")(self._command_add_interest)
+            dispatcher.register_command("findvideos")(self._command_find_videos)
+            dispatcher.register_command("settarget")(self._command_set_target)
+        except Exception as exc:
+            self.logger.error("Cannot register commands: %s", exc)
+            self._notify("Команды ZwyLib недоступны, настройки работают.", error=True)
+            return
         self.logger.info("%s loaded", PLUGIN_NAME)
 
     def on_plugin_unload(self) -> None:
@@ -81,11 +86,14 @@ class VideoInterestFinderPlugin(BasePlugin):
             self.ctx.cancel_tasks()
 
     def _load_cfg(self) -> PluginConfig:
-        raw = self.get_setting("cfg", "{}")
         try:
+            raw = self.get_setting("cfg", "{}")
             return loads_config(raw)
         except (TypeError, ValueError) as exc:
             self.logger.warning("Cannot parse saved config: %s", exc)
+            return PluginConfig()
+        except Exception as exc:
+            self.logger.warning("Cannot read saved config: %s", exc)
             return PluginConfig()
 
     def _save_cfg(self, sync_menu: bool = True) -> None:
@@ -93,8 +101,8 @@ class VideoInterestFinderPlugin(BasePlugin):
         if not sync_menu:
             return
         menu_values = {
-            "menu_channels": "\n".join(self.cfg.channels),
-            "menu_interests": "\n".join(self.cfg.interests),
+            "menu_channels": ", ".join(self.cfg.channels),
+            "menu_interests": ", ".join(self.cfg.interests),
             "menu_date_from": self.cfg.date_from or "",
             "menu_date_to": self.cfg.date_to or "",
             "menu_target": self.cfg.target_user or "",
@@ -103,15 +111,18 @@ class VideoInterestFinderPlugin(BasePlugin):
             self.set_setting(key, value, reload_settings=False)
 
     def _notify(self, text: str, error: bool = False) -> None:
-        if bulletin is not None:
-            if error:
-                bulletin.show_error(text)
+        try:
+            if bulletin is not None:
+                if error:
+                    bulletin.show_error(text)
+                else:
+                    bulletin.show_info(text)
+            elif error:
+                self.logger.error(text)
             else:
-                bulletin.show_info(text)
-        elif error:
-            self.logger.error(text)
-        else:
-            self.logger.info(text)
+                self.logger.info(text)
+        except Exception as exc:
+            self.logger.error("Cannot show notification: %s", exc)
 
     def create_settings(self) -> list[Any]:
         cfg = self._load_cfg()
@@ -123,20 +134,18 @@ class VideoInterestFinderPlugin(BasePlugin):
                 subtext="Заполните поля или используйте команды.",
                 icon="msg_info",
             ),
-            EditText(
+            Input(
                 key="menu_channels",
-                hint="Каналы: по одному на строку",
-                default="\n".join(cfg.channels),
-                multiline=True,
-                max_length=4000,
+                text="Каналы",
+                default=", ".join(cfg.channels),
+                subtext="Через запятую: @channel1, @channel2",
                 on_change=self._on_menu_channels_change,
             ),
-            EditText(
+            Input(
                 key="menu_interests",
-                hint="Примеры интересов: по одному на строку",
-                default="\n".join(cfg.interests),
-                multiline=True,
-                max_length=4000,
+                text="Интересы",
+                default=", ".join(cfg.interests),
+                subtext="Примеры через запятую, не менее трёх",
                 on_change=self._on_menu_interests_change,
             ),
             Input(
@@ -171,11 +180,11 @@ class VideoInterestFinderPlugin(BasePlugin):
         ]
 
     def _on_menu_channels_change(self, value: str) -> None:
-        self.cfg.channels = split_menu_lines(value)
+        self.cfg.channels = split_menu_values(value)
         self._save_cfg(sync_menu=False)
 
     def _on_menu_interests_change(self, value: str) -> None:
-        self.cfg.interests = split_menu_lines(value)
+        self.cfg.interests = split_menu_values(value)
         self._save_cfg(sync_menu=False)
 
     def _on_menu_date_from_change(self, value: str) -> None:

@@ -7,7 +7,7 @@ from storage import (
     dump_config,
     loads_config,
     parse_date,
-    split_menu_lines,
+    split_menu_values,
 )
 
 
@@ -36,10 +36,10 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(parse_date("2026-01-27").timestamp(), start)
         self.assertEqual(end - start, 2 * 24 * 60 * 60)
 
-    def test_menu_lines_are_trimmed_and_empty_lines_are_removed(self) -> None:
+    def test_menu_values_are_trimmed_and_empty_values_are_removed(self) -> None:
         self.assertEqual(
-            split_menu_lines(" @channel \n\n@example\n"),
-            ["@channel", "@example"],
+            split_menu_values(" @channel, , @example\n@third "),
+            ["@channel", "@example", "@third"],
         )
 
     def test_reversed_date_range_is_rejected(self) -> None:

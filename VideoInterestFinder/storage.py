@@ -56,8 +56,9 @@ def dump_config(config: PluginConfig) -> str:
     return json.dumps(config.to_dict(), ensure_ascii=False)
 
 
-def split_menu_lines(value: str) -> list[str]:
-    return [line.strip() for line in value.splitlines() if line.strip()]
+def split_menu_values(value: str) -> list[str]:
+    normalized = value.replace("\n", ",")
+    return [part.strip() for part in normalized.split(",") if part.strip()]
 
 
 def parse_date(value: str) -> datetime:
