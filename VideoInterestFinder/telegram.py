@@ -9,17 +9,18 @@ from typing import Any
 try:
     from java.lang import Integer, Long
     from org.telegram.tgnet import TLRPC
-    from client_utils import get_messages_controller
-    from zwylib import Requests
 except Exception as exc:
     Integer = None
     Long = None
     TLRPC = None
-    get_messages_controller = None
-    Requests = None
-    IMPORT_ERROR = exc
+    TL_IMPORT_ERROR = exc
 else:
-    IMPORT_ERROR = None
+    TL_IMPORT_ERROR = None
+
+try:
+    from client_utils import get_messages_controller
+except Exception:
+    get_messages_controller = None
 
 try:
     from client_utils import send_request
@@ -36,6 +37,11 @@ try:
 except Exception:
     MessagesController = None
 
+try:
+    from zwylib import Requests
+except Exception:
+    Requests = None
+
 _USERNAME_RE = re.compile(
     r"(?:https?://)?(?:t\.me|telegram\.me)/([A-Za-z0-9_]+)",
     re.IGNORECASE,
@@ -45,9 +51,9 @@ _SAVED_TARGETS = {"saved", "saved messages", "избранное"}
 
 def _require_api() -> None:
     if Integer is None or Long is None or TLRPC is None:
-        raise RuntimeError(f"Telegram API is unavailable: {IMPORT_ERROR}")
-    if Requests is None and send_request is None:
-        raise RuntimeError(f"Telegram request API is unavailable: {IMPORT_ERROR}")
+        raise RuntimeError(f"Telegram API is unavailable: {TL_IMPORT_ERROR}")
+    if send_request is None and Requests is None:
+        raise RuntimeError("Telegram request API is unavailable")
 
 
 class TelegramRequestError(Exception):
@@ -117,27 +123,35 @@ async def _sdk_send(request: Any, account: int, timeout: float) -> Any:
     loop = asyncio.get_running_loop()
     future = loop.create_future()
 
-    def callback(response: Any, error: Any) -> None:
+    def resolve(response: Any, error: Any) -> None:
         if future.done():
             return
         if error:
             future.set_exception(
                 TelegramRequestError(
                     int(getattr(error, "code", 0) or 0),
-                    str(getattr(error, "text", error)),
+                    _error_text(error) or str(error),
                 )
             )
         else:
             future.set_result(response)
 
+    def callback(response: Any, error: Any) -> None:
+        try:
+            loop.call_soon_threadsafe(resolve, response, error)
+        except RuntimeError:
+            pass
+
     try:
-        send_request(request, callback, account=account)
+        request_id = send_request(request, callback, account=account)
     except TypeError:
         if account_scope is not None:
             with account_scope(account):
-                send_request(request, callback)
+                request_id = send_request(request, callback)
         else:
-            send_request(request, callback)
+            request_id = send_request(request, callback)
+    if not request_id:
+        raise RuntimeError("Telegram request was cancelled")
     return await asyncio.wait_for(future, timeout)
 
 
@@ -159,7 +173,7 @@ async def _zwylib_send(request: Any, account: int, timeout: float) -> Any:
     return await Requests.async_send(request, **kwargs)
 
 
-async def _async_send(request: Any, account: int, timeout: float = 20) -> Any:
+async def _async_send(request: Any, account: int, timeout: float = 30) -> Any:
     _require_api()
     if send_request is not None:
         return await _sdk_send(request, account, timeout)
@@ -271,9 +285,7 @@ def _input_peer_from_resolved(resolved: Any, preferred: str | None) -> Any:
     is_chat = "chat" in class_name and not is_channel
     access_hash = getattr(resolved, "access_hash", None)
     if is_channel and not access_hash:
-        raise ValueError(
-            "Канал недоступен: откройте его в Telegram"
-        )
+        raise ValueError("Канал закрыт: откройте его и вступите")
     if not is_channel and not is_chat and not access_hash:
         raise ValueError("User access hash is missing")
     if MessagesController is not None:
@@ -309,12 +321,7 @@ async def resolve_peer(
         )
         chats = iter_values(getattr(response, "chats", None))
         users = iter_values(getattr(response, "users", None))
-        if chats:
-            resolved = chats[0]
-        elif users:
-            resolved = users[0]
-        else:
-            resolved = None
+        resolved = chats[0] if chats else users[0] if users else None
         if resolved is None:
             raise ValueError(f"Telegram not found username: {username}")
         return _input_peer_from_resolved(resolved, preferred)
@@ -322,10 +329,54 @@ async def resolve_peer(
         peer_id = int(value)
     except ValueError as exc:
         raise ValueError("Use @username, a t.me link or a numeric ID") from exc
+    if get_messages_controller is None:
+        raise RuntimeError("Messages controller is unavailable")
     peer = get_messages_controller(account).getInputPeer(peer_id)
     if peer is None:
         raise ValueError(f"Unknown dialog ID: {peer_id}; open the dialog first")
     return peer
+
+
+def peer_from_menu_context(context: Any, account: int) -> Any:
+    if not hasattr(context, "get"):
+        raise ValueError("Не удалось определить открытый чат")
+    chat = context.get("chat")
+    user = context.get("user")
+    if MessagesController is not None:
+        for resolved in (chat, user):
+            if resolved is None:
+                continue
+            try:
+                return MessagesController.getInputPeer(resolved)
+            except Exception:
+                pass
+    dialog_id = context.get("dialog_id")
+    if dialog_id is not None and get_messages_controller is not None:
+        peer = get_messages_controller(account).getInputPeer(int(dialog_id))
+        if peer is not None:
+            return peer
+    chat_id = context.get("chatId")
+    if chat_id is not None and get_messages_controller is not None:
+        chat_id = int(chat_id)
+        class_name = type(chat).__name__.casefold() if chat is not None else ""
+        if "channel" in class_name:
+            dialog_id = -1000000000000 - chat_id
+        elif "chat" in class_name:
+            dialog_id = -chat_id
+        else:
+            dialog_id = chat_id
+        peer = get_messages_controller(account).getInputPeer(dialog_id)
+        if peer is not None:
+            return peer
+    raise ValueError("Не удалось определить открытый чат")
+
+
+def menu_source_label(context: Any) -> str:
+    if hasattr(context, "get"):
+        dialog_id = context.get("dialog_id")
+        if dialog_id:
+            return str(int(dialog_id))
+    return "открытый чат"
 
 
 async def fetch_history(
@@ -338,6 +389,7 @@ async def fetch_history(
 ) -> list[Any]:
     _require_api()
     collected: list[Any] = []
+    seen: set[int] = set()
     offset_id = 0
     for _ in range(max_pages):
         request = TLRPC.TL_messages_getHistory(
@@ -354,17 +406,20 @@ async def fetch_history(
         batch = iter_values(getattr(response, "messages", None))
         if not batch:
             break
-        collected.extend(batch)
+        for message in batch:
+            identifier = message_id(message)
+            if identifier not in seen:
+                seen.add(identifier)
+                collected.append(message)
+        if len(batch) < limit:
+            break
         if min(message_date(message) for message in batch) < date_from:
             break
-        ids = [message_id(message) for message in batch]
-        positive_ids = [value for value in ids if value > 0]
-        next_offset = min(positive_ids) if positive_ids else 0
-        if (
-            next_offset <= 0
-            or next_offset == offset_id
-            or len(batch) < limit
-        ):
+        ids = [message_id(message) for message in batch if message_id(message) > 0]
+        if not ids:
+            break
+        next_offset = min(ids) - 1
+        if next_offset <= 0 or next_offset == offset_id:
             break
         offset_id = next_offset
     return filter_messages_by_date(collected, date_from, date_to)
@@ -374,8 +429,7 @@ async def fetch_channel_history(
     account: int, channel: str, date_from: int, date_to: int
 ) -> tuple[Any, list[Any]]:
     peer = await resolve_peer(account, channel, preferred="channel")
-    messages = await fetch_history(account, peer, date_from, date_to)
-    return peer, messages
+    return peer, await fetch_history(account, peer, date_from, date_to)
 
 
 def _random_long() -> int:

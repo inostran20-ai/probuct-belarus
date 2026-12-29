@@ -9,6 +9,7 @@ from telegram import (
     format_error,
     is_video_message,
     iter_values,
+    peer_from_menu_context,
     resolve_peer,
     TelegramRequestError,
     video_duration,
@@ -201,6 +202,22 @@ class ResolveTests(unittest.IsolatedAsyncioTestCase):
             peer = await resolve_peer(0, "@channel", preferred="channel")
 
         self.assertEqual(peer, "controller-peer")
+
+
+class MenuContextTests(unittest.TestCase):
+    def test_chat_object_is_used_directly(self) -> None:
+        chat = TL_channel()
+
+        class Controller:
+            @staticmethod
+            def getInputPeer(resolved):
+                return "peer", resolved
+
+        with patch.multiple(telegram, MessagesController=Controller):
+            peer = peer_from_menu_context({"chat": chat}, 0)
+
+        self.assertEqual(peer[0], "peer")
+        self.assertIs(peer[1], chat)
 
 
 class ErrorFormattingTests(unittest.TestCase):

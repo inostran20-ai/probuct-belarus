@@ -1,8 +1,8 @@
 id: video_interest_finder
 name: Video Interest Finder
-description: Ищет видео в открытом чате или выбранных каналах с настраиваемой датой и длительностью, пересылает их выбранному получателю.
+description: Быстрый поиск видео в открытом чате с настраиваемой датой, длительностью и пересылкой в Saved Messages или пользователю.
 author: He
-version: "1.6.1"
+version: "1.7.0"
 icon: exteraPlugins/1
 category:
   - tools
