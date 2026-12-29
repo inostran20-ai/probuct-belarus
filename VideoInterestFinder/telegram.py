@@ -1,0 +1,242 @@
+from __future__ import annotations
+
+import random
+import re
+from typing import Any
+
+try:
+    from java.lang import Integer, Long
+    from org.telegram.tgnet import TLRPC
+    from client_utils import get_messages_controller
+    from zwylib import Requests
+except Exception as exc:
+    Integer = None
+    Long = None
+    TLRPC = None
+    get_messages_controller = None
+    Requests = None
+    IMPORT_ERROR = exc
+else:
+    IMPORT_ERROR = None
+
+_USERNAME_RE = re.compile(
+    r"(?:https?://)?(?:t\.me|telegram\.me)/([A-Za-z0-9_]+)",
+    re.IGNORECASE,
+)
+_SAVED_TARGETS = {"saved", "saved messages", "избранное"}
+
+
+def _require_api() -> None:
+    if Integer is None or Long is None or TLRPC is None or Requests is None:
+        raise RuntimeError(f"Telegram API or ZwyLib is unavailable: {IMPORT_ERROR}")
+
+
+def iter_values(values: Any) -> list[Any]:
+    if values is None:
+        return []
+    size = getattr(values, "size", None)
+    get = getattr(values, "get", None)
+    if callable(size) and callable(get):
+        return [get(index) for index in range(size())]
+    return list(values)
+
+
+def message_text(message: Any) -> str:
+    return str(getattr(message, "message", "") or "")
+
+
+def message_date(message: Any) -> int:
+    return int(getattr(message, "date", 0) or 0)
+
+
+def message_id(message: Any) -> int:
+    return int(getattr(message, "id", 0) or 0)
+
+
+def is_video_message(message: Any) -> bool:
+    media = getattr(message, "media", None)
+    if media is None:
+        return False
+    if getattr(media, "video", None) is not None:
+        return True
+    document = getattr(media, "document", None)
+    if document is None:
+        return False
+    mime_type = str(getattr(document, "mime_type", "") or "").casefold()
+    if mime_type.startswith("video/"):
+        return True
+    return any(
+        "documentattributevideo" in type(attribute).__name__.casefold()
+        for attribute in iter_values(getattr(document, "attributes", None))
+    )
+
+
+def filter_messages_by_date(
+    messages: list[Any], date_from: int, date_to: int
+) -> list[Any]:
+    return [
+        message
+        for message in messages
+        if date_from <= message_date(message) < date_to
+    ]
+
+
+def _username(value: str) -> str | None:
+    value = value.strip()
+    if value.startswith("@") and len(value) > 1:
+        return value[1:]
+    match = _USERNAME_RE.search(value)
+    return match.group(1) if match else None
+
+
+def _input_peer_from_resolved(resolved: Any, preferred: str | None) -> Any:
+    resolved_id = getattr(resolved, "id", None)
+    if resolved_id is None:
+        raise ValueError("Telegram not returned a user or channel ID")
+    class_name = type(resolved).__name__.casefold()
+    is_user = "user" in class_name
+    is_channel = "channel" in class_name or (
+        preferred == "channel" and not is_user and "chat" not in class_name
+    )
+    is_chat = "chat" in class_name and not is_channel
+    access_hash = getattr(resolved, "access_hash", None)
+    if is_channel:
+        if access_hash is None:
+            raise ValueError("Channel access hash is missing")
+        return TLRPC.TL_inputPeerChannel(
+            channel_id=int(resolved_id), access_hash=int(access_hash)
+        )
+    if is_chat:
+        return TLRPC.TL_inputPeerChat(chat_id=int(resolved_id))
+    if access_hash is None:
+        raise ValueError("User access hash is missing")
+    return TLRPC.TL_inputPeerUser(
+        user_id=int(resolved_id), access_hash=int(access_hash)
+    )
+
+
+async def resolve_peer(
+    account: int, value: str, preferred: str | None = None
+) -> Any:
+    _require_api()
+    value = value.strip()
+    if not value:
+        raise ValueError("Empty chat ID or username")
+    if preferred is None and value.casefold() in _SAVED_TARGETS:
+        return TLRPC.TL_inputPeerSelf()
+    username = _username(value)
+    if username:
+        response = await Requests.async_send(
+            TLRPC.TL_contacts_resolveUsername(username=username),
+            account=account,
+            request_timeout=20,
+        )
+        chats = iter_values(getattr(response, "chats", None))
+        users = iter_values(getattr(response, "users", None))
+        if chats:
+            resolved = chats[0]
+        elif users:
+            resolved = users[0]
+        else:
+            resolved = None
+        if resolved is None:
+            raise ValueError(f"Telegram not found username: {username}")
+        return _input_peer_from_resolved(resolved, preferred)
+    try:
+        peer_id = int(value)
+    except ValueError as exc:
+        raise ValueError("Use @username, a t.me link or a numeric ID") from exc
+    peer = get_messages_controller(account).getInputPeer(peer_id)
+    if peer is None:
+        raise ValueError(f"Unknown dialog ID: {peer_id}; open the dialog first")
+    return peer
+
+
+async def fetch_history(
+    account: int,
+    peer: Any,
+    date_from: int,
+    date_to: int,
+    limit: int = 100,
+    max_pages: int = 20,
+) -> list[Any]:
+    _require_api()
+    collected: list[Any] = []
+    offset_id = 0
+    for _ in range(max_pages):
+        request = TLRPC.TL_messages_getHistory(
+            peer=peer,
+            offset_id=offset_id,
+            offset_date=0,
+            add_offset=0,
+            limit=limit,
+            max_id=0,
+            min_id=0,
+            hash=0,
+        )
+        response = await Requests.async_send(
+            request,
+            account=account,
+            request_timeout=20,
+            flood_wait_retries=2,
+        )
+        batch = iter_values(getattr(response, "messages", None))
+        if not batch:
+            break
+        collected.extend(batch)
+        if min(message_date(message) for message in batch) < date_from:
+            break
+        ids = [message_id(message) for message in batch]
+        positive_ids = [value for value in ids if value > 0]
+        next_offset = min(positive_ids) if positive_ids else 0
+        if (
+            next_offset <= 0
+            or next_offset == offset_id
+            or len(batch) < limit
+        ):
+            break
+        offset_id = next_offset
+    return filter_messages_by_date(collected, date_from, date_to)
+
+
+async def fetch_channel_history(
+    account: int, channel: str, date_from: int, date_to: int
+) -> tuple[Any, list[Any]]:
+    peer = await resolve_peer(account, channel, preferred="channel")
+    messages = await fetch_history(account, peer, date_from, date_to)
+    return peer, messages
+
+
+def _random_long() -> int:
+    value = random.getrandbits(64)
+    if value >= 1 << 63:
+        return value - (1 << 64)
+    return value
+
+
+async def forward_messages(
+    account: int,
+    source_peer: Any,
+    target_peer: Any,
+    messages: list[Any],
+    chunk_size: int = 50,
+) -> int:
+    _require_api()
+    forwarded = 0
+    pending = [message for message in messages if message_id(message) > 0]
+    for start in range(0, len(pending), chunk_size):
+        chunk = pending[start : start + chunk_size]
+        request = TLRPC.TL_messages_forwardMessages()
+        request.from_peer = source_peer
+        request.to_peer = target_peer
+        for message in chunk:
+            request.id.add(Integer(message_id(message)))
+            request.random_id.add(Long(_random_long()))
+        await Requests.async_send(
+            request,
+            account=account,
+            request_timeout=20,
+            flood_wait_retries=2,
+        )
+        forwarded += len(chunk)
+    return forwarded

@@ -1,0 +1,44 @@
+import json
+import unittest
+
+from storage import (
+    PluginConfig,
+    date_range_timestamps,
+    dump_config,
+    loads_config,
+    parse_date,
+)
+
+
+class StorageTests(unittest.TestCase):
+    def test_config_round_trip(self) -> None:
+        config = PluginConfig(
+            channels=["@channel"],
+            date_from="2026-01-27",
+            date_to="2026-01-28",
+            interests=["обзор", "видео"],
+            target_user="@target",
+        )
+
+        restored = loads_config(dump_config(config))
+
+        self.assertEqual(restored, config)
+        self.assertEqual(json.loads(dump_config(config))["channels"], ["@channel"])
+
+    def test_invalid_json_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            loads_config("not json")
+
+    def test_date_range_uses_exclusive_end(self) -> None:
+        start, end = date_range_timestamps("2026-01-27", "2026-01-28")
+
+        self.assertEqual(parse_date("2026-01-27").timestamp(), start)
+        self.assertEqual(end - start, 2 * 24 * 60 * 60)
+
+    def test_reversed_date_range_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            date_range_timestamps("2026-01-28", "2026-01-27")
+
+
+if __name__ == "__main__":
+    unittest.main()
