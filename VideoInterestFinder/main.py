@@ -25,6 +25,7 @@ from storage import (
 from telegram import (
     fetch_channel_history,
     filter_videos_by_duration,
+    format_error,
     forward_messages,
     is_video_message,
     resolve_peer,
@@ -549,7 +550,7 @@ class VideoInterestFinderPlugin(BasePlugin):
         try:
             await self._find_videos(account, quick=quick, source=source)
         except Exception as exc:
-            self._set_status(f"Ошибка поиска: {exc}", error=True)
+            self._set_status(f"Ошибка поиска: {format_error(exc)}", error=True)
         finally:
             self._search_running = False
 
@@ -645,8 +646,10 @@ class VideoInterestFinderPlugin(BasePlugin):
                 if videos:
                     found.append((source_peer, videos))
             except Exception as exc:
-                self.logger.warning("Channel %s failed: %s", channel, exc)
-                errors.append(f"{channel}: {exc}")
+                self.logger.warning(
+                    "Channel %s failed: %s", channel, format_error(exc)
+                )
+                errors.append(f"{channel}: {format_error(exc)}")
 
         if not found:
             if errors:
@@ -668,8 +671,10 @@ class VideoInterestFinderPlugin(BasePlugin):
         try:
             target_peer = await resolve_peer(account, target)
         except Exception as exc:
-            self._notify(f"Цель не найдена: {exc}", error=True)
-            self._set_status(f"Цель не найдена: {exc}", error=True)
+            self._notify(f"Цель не найдена: {format_error(exc)}", error=True)
+            self._set_status(
+                f"Цель не найдена: {format_error(exc)}", error=True
+            )
             return
 
         forwarded = 0
@@ -680,8 +685,10 @@ class VideoInterestFinderPlugin(BasePlugin):
                     account, source_peer, target_peer, videos
                 )
             except Exception as exc:
-                self.logger.warning("Forward failed: %s", exc)
-                errors.append(str(exc))
+                self.logger.warning(
+                    "Forward failed: %s", format_error(exc)
+                )
+                errors.append(format_error(exc))
         if forwarded:
             self._notify(f"Отправлено: {forwarded} видео")
         if errors:

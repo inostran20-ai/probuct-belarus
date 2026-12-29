@@ -57,6 +57,62 @@ class TelegramRequestError(Exception):
         self.text = text
 
 
+def _error_text(error: Any) -> str:
+    if isinstance(error, TelegramRequestError):
+        return error.text
+    for name in ("text", "message", "localizedMessage"):
+        try:
+            value = getattr(error, name, None)
+        except Exception:
+            continue
+        if value is not None:
+            if isinstance(value, bytes):
+                return value.decode("utf-8", errors="replace")
+            return str(value)
+    for name in ("getMessage", "getLocalizedMessage"):
+        try:
+            value = getattr(error, name)()
+        except Exception:
+            continue
+        if value is not None:
+            return str(value)
+    return ""
+
+
+def format_error(error: Any) -> str:
+    if isinstance(error, (asyncio.TimeoutError, TimeoutError)):
+        return "Telegram не ответил вовремя, попробуйте ещё раз"
+    if isinstance(error, (ValueError, RuntimeError)) and not isinstance(
+        error, TelegramRequestError
+    ):
+        return str(error)
+    code = getattr(error, "code", None)
+    text = _error_text(error)
+    normalized = text.upper()
+    if any(
+        marker in normalized
+        for marker in ("CHANNEL_PRIVATE", "CHAT_PRIVATE", "USER_NOT_PARTICIPANT")
+    ):
+        return "Канал закрыт: откройте его и вступите"
+    if "PEER_ID_INVALID" in normalized or "INPUT_PEER" in normalized:
+        return "Telegram не принял ID чата: откройте чат заново"
+    if "ACCESS_HASH" in normalized:
+        return "Нет access hash чата: откройте чат в Telegram заново"
+    if "AUTH_KEY_UNREGISTERED" in normalized:
+        return "Нужно заново авторизоваться в exteraGram"
+    if "FLOOD_WAIT" in normalized:
+        match = re.search(r"FLOOD_WAIT_(\d+)", normalized)
+        seconds = match.group(1) if match else "несколько"
+        return f"Слишком много запросов: подождите {seconds} сек."
+    if "TL_INPUTPEER" in normalized or "CONSTRUCTOR" in normalized:
+        return "Нет доступа к чату: откройте его заново"
+    if code is not None:
+        return f"Ошибка Telegram API: {code}"
+    if text and all(character.isprintable() for character in text):
+        return text
+    return type(error).__name__
+
+
 async def _sdk_send(request: Any, account: int, timeout: float) -> Any:
     loop = asyncio.get_running_loop()
     future = loop.create_future()

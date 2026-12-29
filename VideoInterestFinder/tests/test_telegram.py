@@ -6,9 +6,11 @@ from telegram import (
     filter_messages_by_date,
     filter_videos_by_duration,
     forward_messages,
+    format_error,
     is_video_message,
     iter_values,
     resolve_peer,
+    TelegramRequestError,
     video_duration,
 )
 
@@ -199,6 +201,25 @@ class ResolveTests(unittest.IsolatedAsyncioTestCase):
             peer = await resolve_peer(0, "@channel", preferred="channel")
 
         self.assertEqual(peer, "controller-peer")
+
+
+class ErrorFormattingTests(unittest.TestCase):
+    def test_private_channel_error_is_readable(self) -> None:
+        error = TelegramRequestError(400, "CHANNEL_PRIVATE")
+
+        self.assertIn("откройте", format_error(error))
+
+    def test_java_error_uses_readable_message(self) -> None:
+        class JavaError:
+            code = 400
+
+            def getMessage(self):
+                return "PEER_ID_INVALID"
+
+        self.assertIn("ID чата", format_error(JavaError()))
+
+    def test_timeout_error_is_readable(self) -> None:
+        self.assertIn("не ответил", format_error(TimeoutError()))
 
 
 if __name__ == "__main__":
