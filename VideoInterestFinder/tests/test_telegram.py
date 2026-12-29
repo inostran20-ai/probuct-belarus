@@ -147,7 +147,28 @@ class ResolveTests(unittest.IsolatedAsyncioTestCase):
         ):
             peer = await resolve_peer(0, "@channel", preferred="channel")
 
-        self.assertEqual(peer, {"channel_id": 123, "access_hash": 456})
+        self.assertEqual(peer["channel_id"].value, 123)
+        self.assertEqual(peer["access_hash"].value, 456)
+
+    async def test_resolve_uses_messages_controller_peer(self) -> None:
+        requests = ResolveRequests()
+
+        class Controller:
+            @staticmethod
+            def getInputPeer(resolved):
+                return "controller-peer"
+
+        with patch.multiple(
+            telegram,
+            Integer=Integer,
+            Long=Long,
+            TLRPC=FakeResolveTLRPC,
+            Requests=requests,
+            MessagesController=Controller,
+        ):
+            peer = await resolve_peer(0, "@channel", preferred="channel")
+
+        self.assertEqual(peer, "controller-peer")
 
 
 if __name__ == "__main__":

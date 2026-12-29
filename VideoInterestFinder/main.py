@@ -414,7 +414,10 @@ class VideoInterestFinderPlugin(BasePlugin):
                     "Не удалось прочитать каналы: " + "; ".join(errors),
                     error=True,
                 )
-                self._set_status("Не удалось прочитать каналы", error=True)
+                self._set_status(
+                    "Не удалось прочитать каналы: " + "; ".join(errors),
+                    error=True,
+                )
             else:
                 self._notify("Ничего не найдено.")
                 self._set_status("Ничего не найдено")

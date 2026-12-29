@@ -31,6 +31,11 @@ try:
 except Exception:
     account_scope = None
 
+try:
+    from org.telegram.messenger import MessagesController
+except Exception:
+    MessagesController = None
+
 _USERNAME_RE = re.compile(
     r"(?:https?://)?(?:t\.me|telegram\.me)/([A-Za-z0-9_]+)",
     re.IGNORECASE,
@@ -174,18 +179,26 @@ def _input_peer_from_resolved(resolved: Any, preferred: str | None) -> Any:
     )
     is_chat = "chat" in class_name and not is_channel
     access_hash = getattr(resolved, "access_hash", None)
+    if is_channel and not access_hash:
+        raise ValueError(
+            "Канал недоступен: откройте его в Telegram"
+        )
+    if not is_channel and not is_chat and not access_hash:
+        raise ValueError("User access hash is missing")
+    if MessagesController is not None:
+        try:
+            return MessagesController.getInputPeer(resolved)
+        except Exception:
+            pass
     if is_channel:
-        if access_hash is None:
-            raise ValueError("Channel access hash is missing")
         return TLRPC.TL_inputPeerChannel(
-            channel_id=int(resolved_id), access_hash=int(access_hash)
+            channel_id=Long(int(resolved_id)),
+            access_hash=Long(int(access_hash)),
         )
     if is_chat:
-        return TLRPC.TL_inputPeerChat(chat_id=int(resolved_id))
-    if access_hash is None:
-        raise ValueError("User access hash is missing")
+        return TLRPC.TL_inputPeerChat(chat_id=Long(int(resolved_id)))
     return TLRPC.TL_inputPeerUser(
-        user_id=int(resolved_id), access_hash=int(access_hash)
+        user_id=Long(int(resolved_id)), access_hash=Long(int(access_hash))
     )
 
 
