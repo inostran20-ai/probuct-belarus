@@ -9,6 +9,11 @@ from base_plugin import BasePlugin
 from ui.settings import Header, Input, Text
 
 try:
+    from ui.bulletin import BulletinHelper
+except Exception:
+    BulletinHelper = None
+
+try:
     from base_plugin import MenuItemData, MenuItemType
 except Exception:
     MenuItemData = None
@@ -103,6 +108,32 @@ class VideoInterestFinderPlugin(BasePlugin):
             self.set_setting(key, value, reload_settings=False)
 
     def _notify(self, text: str, error: bool = False) -> None:
+        if BulletinHelper is not None:
+            try:
+                if error:
+                    BulletinHelper.show_error(text)
+                else:
+                    BulletinHelper.show_info(text)
+                return
+            except Exception as exc:
+                self.logger.warning("Cannot show bulletin: %s", exc)
+        try:
+            from android_utils import run_on_ui_thread
+            from android.widget import Toast
+            from client_utils import get_last_fragment
+
+            fragment = get_last_fragment()
+            context = fragment.getParentActivity() if fragment else None
+            if context is None:
+                raise RuntimeError("Activity is unavailable")
+            run_on_ui_thread(
+                lambda: Toast.makeText(
+                    context, text, Toast.LENGTH_LONG
+                ).show()
+            )
+            return
+        except Exception as exc:
+            self.logger.warning("Cannot show toast: %s", exc)
         if error:
             self.logger.error(text)
         else:
@@ -374,21 +405,28 @@ class VideoInterestFinderPlugin(BasePlugin):
         source_label: str | None = None,
     ) -> None:
         if self._search_running:
-            self._set_status("Поиск уже выполняется")
+            message = "Поиск уже выполняется"
+            self._set_status(message)
+            self._notify(message)
             return
         if account is None:
             try:
                 account = self._selected_account()
             except Exception as exc:
-                self._set_status(
-                    f"Не удалось определить аккаунт: {format_error(exc)}",
-                    error=True,
+                message = (
+                    f"Не удалось определить аккаунт: {format_error(exc)}"
                 )
+                self._set_status(message, error=True)
+                self._notify(message, error=True)
                 return
         self._search_running = True
         self._set_status(
             "Быстрый поиск..." if quick else "Запуск поиска..."
         )
+        if quick:
+            self._notify("Быстрый поиск запущен...")
+        else:
+            self._notify("Поиск запущен...")
         coro = self._run_search(account, quick, source_peer, source_label)
 
         def runner() -> None:
@@ -402,9 +440,9 @@ class VideoInterestFinderPlugin(BasePlugin):
             except asyncio.CancelledError:
                 pass
             except Exception as exc:
-                self._set_status(
-                    f"Ошибка поиска: {format_error(exc)}", error=True
-                )
+                message = f"Ошибка поиска: {format_error(exc)}"
+                self._set_status(message, error=True)
+                self._notify(message, error=True)
             finally:
                 self._search_running = False
                 self._search_loop = None
@@ -417,10 +455,9 @@ class VideoInterestFinderPlugin(BasePlugin):
         except Exception as exc:
             coro.close()
             self._search_running = False
-            self._set_status(
-                f"Не удалось запустить поиск: {format_error(exc)}",
-                error=True,
-            )
+            message = f"Не удалось запустить поиск: {format_error(exc)}"
+            self._set_status(message, error=True)
+            self._notify(message, error=True)
 
     async def _run_search(
         self,
@@ -437,10 +474,11 @@ class VideoInterestFinderPlugin(BasePlugin):
         try:
             self._apply_menu_settings()
         except Exception as exc:
-            self._set_status(
-                f"Не удалось применить настройки: {format_error(exc)}",
-                error=True,
+            message = (
+                f"Не удалось применить настройки: {format_error(exc)}"
             )
+            self._set_status(message, error=True)
+            self._notify(message, error=True)
             return
         self._start_search(quick=False)
 
@@ -448,10 +486,11 @@ class VideoInterestFinderPlugin(BasePlugin):
         try:
             self._apply_menu_settings()
         except Exception as exc:
-            self._set_status(
-                f"Не удалось применить настройки: {format_error(exc)}",
-                error=True,
+            message = (
+                f"Не удалось применить настройки: {format_error(exc)}"
             )
+            self._set_status(message, error=True)
+            self._notify(message, error=True)
             return
         self._start_search(quick=True)
 
@@ -465,10 +504,9 @@ class VideoInterestFinderPlugin(BasePlugin):
             source_peer = peer_from_menu_context(context, account)
             source_label = menu_source_label(context)
         except Exception as exc:
-            self._set_status(
-                f"Не удалось запустить поиск: {format_error(exc)}",
-                error=True,
-            )
+            message = f"Не удалось запустить поиск: {format_error(exc)}"
+            self._set_status(message, error=True)
+            self._notify(message, error=True)
             return
         self._start_search(
             account=account,
@@ -492,27 +530,37 @@ class VideoInterestFinderPlugin(BasePlugin):
         else:
             sources = [(channel, None) for channel in self.cfg.channels]
         if not sources:
-            self._set_status("Добавьте канал в настройках", error=True)
+            message = "Добавьте канал в настройках"
+            self._set_status(message, error=True)
+            self._notify(message, error=True)
             return
         if quick:
             if self.cfg.quick_min_minutes > self.cfg.quick_max_minutes:
-                self._set_status("Минимум больше максимума", error=True)
+                message = "Минимум больше максимума"
+                self._set_status(message, error=True)
+                self._notify(message, error=True)
                 return
             try:
                 date_from, date_to = quick_range_timestamps(
                     self.cfg.quick_date_from
                 )
             except ValueError as exc:
-                self._set_status(format_error(exc), error=True)
+                message = format_error(exc)
+                self._set_status(message, error=True)
+                self._notify(message, error=True)
                 return
         else:
             if not self.cfg.date:
-                self._set_status("Выберите дату в календаре", error=True)
+                message = "Выберите дату в календаре"
+                self._set_status(message, error=True)
+                self._notify(message, error=True)
                 return
             try:
                 date_from, date_to = day_timestamps(self.cfg.date)
             except ValueError as exc:
-                self._set_status(format_error(exc), error=True)
+                message = format_error(exc)
+                self._set_status(message, error=True)
+                self._notify(message, error=True)
                 return
 
         self._notify("Идёт поиск видео...")
