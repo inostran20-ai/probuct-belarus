@@ -9,9 +9,7 @@ from typing import Any
 @dataclass
 class PluginConfig:
     channels: list[str] = field(default_factory=list)
-    date_from: str | None = None
-    date_to: str | None = None
-    interests: list[str] = field(default_factory=list)
+    date: str | None = None
     target_user: str | None = None
 
     @classmethod
@@ -20,18 +18,16 @@ class PluginConfig:
             return cls()
         return cls(
             channels=_string_list(data.get("channels")),
-            date_from=_optional_string(data.get("date_from")),
-            date_to=_optional_string(data.get("date_to")),
-            interests=_string_list(data.get("interests")),
+            date=_optional_string(data.get("date")) or _optional_string(
+                data.get("date_from")
+            ),
             target_user=_optional_string(data.get("target_user")),
         )
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "channels": self.channels,
-            "date_from": self.date_from,
-            "date_to": self.date_to,
-            "interests": self.interests,
+            "date": self.date,
             "target_user": self.target_user,
         }
 
@@ -69,11 +65,6 @@ def parse_date(value: str) -> datetime:
     return parsed.replace(tzinfo=timezone.utc)
 
 
-def date_range_timestamps(date_from: str, date_to: str) -> tuple[int, int]:
-    start = parse_date(date_from)
-    end = parse_date(date_to)
-    if start > end:
-        raise ValueError(
-            "Дата начала не может быть позже даты окончания"
-        )
-    return int(start.timestamp()), int((end + timedelta(days=1)).timestamp())
+def day_timestamps(value: str) -> tuple[int, int]:
+    start = parse_date(value)
+    return int(start.timestamp()), int((start + timedelta(days=1)).timestamp())

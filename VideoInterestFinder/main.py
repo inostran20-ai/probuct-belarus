@@ -1,23 +1,23 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from base_plugin import BasePlugin
 from ui.settings import Header, Input, Text
 
-from interest import extract_features, matches_interest
 from storage import (
     PluginConfig,
-    date_range_timestamps,
+    day_timestamps,
     dump_config,
     loads_config,
+    parse_date,
     split_menu_values,
 )
 from telegram import (
     fetch_channel_history,
     forward_messages,
     is_video_message,
-    message_text,
     resolve_peer,
 )
 
@@ -62,6 +62,8 @@ class VideoInterestFinderPlugin(BasePlugin):
     def on_plugin_load(self) -> None:
         self.ctx = None
         self.cfg = self._load_cfg()
+        self._calendar_listener = None
+        self._search_running = False
         if not _zwylib_commands_available():
             self.logger.error("ZwyLib commands API is unavailable: %s", ZWYLIB_ERROR)
             self._notify("Настройки работают без команд.", error=True)
@@ -75,15 +77,11 @@ class VideoInterestFinderPlugin(BasePlugin):
                     PLUGIN_ID, "/", commands_priority=10
                 )
             dispatcher.register_command("addchannel")(self._command_add_channel)
-            dispatcher.register_command("setdate")(self._command_set_date)
-            dispatcher.register_command("addinterest")(self._command_add_interest)
             dispatcher.register_command("findvideos")(self._command_find_videos)
             dispatcher.register_command("settarget")(self._command_set_target)
         except Exception as exc:
             self.logger.error("Cannot register commands: %s", exc)
-            self._notify(
-                "Настройки работают без команд.", error=True
-            )
+            self._notify("Настройки работают без команд.", error=True)
             return
         self.logger.info("%s loaded", PLUGIN_NAME)
 
@@ -108,9 +106,6 @@ class VideoInterestFinderPlugin(BasePlugin):
             return
         menu_values = {
             "menu_channels": ", ".join(self.cfg.channels),
-            "menu_interests": ", ".join(self.cfg.interests),
-            "menu_date_from": self.cfg.date_from or "",
-            "menu_date_to": self.cfg.date_to or "",
             "menu_target": self.cfg.target_user or "",
         }
         for key, value in menu_values.items():
@@ -143,7 +138,9 @@ class VideoInterestFinderPlugin(BasePlugin):
             ),
             Text(
                 text="Поиск видео по Telegram-каналам",
-                subtext="Заполните поля или используйте команды.",
+                subtext=(
+                    "Выберите каналы, дату в календаре и цель."
+                ),
                 icon="msg_info",
             ),
             Input(
@@ -153,26 +150,11 @@ class VideoInterestFinderPlugin(BasePlugin):
                 subtext="Через запятую: @channel1, @channel2",
                 on_change=self._on_menu_channels_change,
             ),
-            Input(
-                key="menu_interests",
-                text="Интересы",
-                default=", ".join(cfg.interests),
-                subtext="Примеры через запятую, не менее трёх",
-                on_change=self._on_menu_interests_change,
-            ),
-            Input(
-                key="menu_date_from",
-                text="Дата начала",
-                default=cfg.date_from or "",
-                subtext="Формат YYYY-MM-DD, UTC",
-                on_change=self._on_menu_date_from_change,
-            ),
-            Input(
-                key="menu_date_to",
-                text="Дата окончания",
-                default=cfg.date_to or "",
-                subtext="Формат YYYY-MM-DD, UTC",
-                on_change=self._on_menu_date_to_change,
+            Text(
+                text=cfg.date or "Выберите дату",
+                subtext="Календарь, UTC",
+                icon="msg_calendar",
+                on_click=self._on_calendar_click,
             ),
             Input(
                 key="menu_target",
@@ -183,10 +165,7 @@ class VideoInterestFinderPlugin(BasePlugin):
             ),
             Text(
                 text="Команды (дополнительно)",
-                subtext=(
-                    "/addchannel • /setdate • /addinterest • "
-                    "/settarget • /findvideos"
-                ),
+                subtext="/addchannel • /settarget • /findvideos",
                 icon="msg_list",
             ),
             Text(
@@ -196,7 +175,7 @@ class VideoInterestFinderPlugin(BasePlugin):
             ),
             Text(
                 text="Найти видео",
-                subtext="Запустить поиск с текущими настройками",
+                subtext="Найти все видео за выбранный день",
                 on_click=self._on_find_click,
                 accent=True,
             ),
@@ -206,21 +185,53 @@ class VideoInterestFinderPlugin(BasePlugin):
         self.cfg.channels = split_menu_values(value)
         self._save_cfg(sync_menu=False)
 
-    def _on_menu_interests_change(self, value: str) -> None:
-        self.cfg.interests = split_menu_values(value)
-        self._save_cfg(sync_menu=False)
-
-    def _on_menu_date_from_change(self, value: str) -> None:
-        self.cfg.date_from = value.strip() or None
-        self._save_cfg(sync_menu=False)
-
-    def _on_menu_date_to_change(self, value: str) -> None:
-        self.cfg.date_to = value.strip() or None
-        self._save_cfg(sync_menu=False)
-
     def _on_menu_target_change(self, value: str) -> None:
         self.cfg.target_user = value.strip() or None
         self._save_cfg(sync_menu=False)
+
+    def _calendar_initial_date(self) -> tuple[int, int, int]:
+        if self.cfg.date:
+            try:
+                parsed = parse_date(self.cfg.date)
+                return parsed.year, parsed.month - 1, parsed.day
+            except ValueError:
+                pass
+        now = datetime.now(timezone.utc)
+        return now.year, now.month - 1, now.day
+
+    def _on_calendar_click(self, view: Any) -> None:
+        try:
+            from android.app import DatePickerDialog
+            from client_utils import get_last_fragment
+            from java import dynamic_proxy
+
+            fragment = get_last_fragment()
+            activity = fragment.getParentActivity() if fragment else None
+            if activity is None:
+                raise RuntimeError("Activity is unavailable")
+            plugin = self
+
+            class DateSetListener(dynamic_proxy(DatePickerDialog.OnDateSetListener)):
+                def __init__(self) -> None:
+                    super().__init__()
+
+                def onDateSet(
+                    self, dialog_view: Any, year: int, month: int, day: int
+                ) -> None:
+                    plugin._on_calendar_date(year, month, day)
+
+            self._calendar_listener = DateSetListener()
+            dialog = DatePickerDialog(
+                activity, self._calendar_listener, *self._calendar_initial_date()
+            )
+            dialog.show()
+        except Exception as exc:
+            self._set_status(f"Календарь недоступен: {exc}", error=True)
+
+    def _on_calendar_date(self, year: int, month: int, day: int) -> None:
+        self.cfg.date = f"{year:04d}-{month + 1:02d}-{day:02d}"
+        self._save_cfg()
+        self._set_status(f"Дата: {self.cfg.date}")
 
     def _set_status(self, text: str, error: bool = False) -> None:
         def update() -> None:
@@ -255,15 +266,6 @@ class VideoInterestFinderPlugin(BasePlugin):
         self.cfg.channels = split_menu_values(
             self._menu_value("menu_channels", ", ".join(self.cfg.channels))
         )
-        self.cfg.interests = split_menu_values(
-            self._menu_value("menu_interests", ", ".join(self.cfg.interests))
-        )
-        self.cfg.date_from = (
-            self._menu_value("menu_date_from", self.cfg.date_from or "") or None
-        )
-        self.cfg.date_to = (
-            self._menu_value("menu_date_to", self.cfg.date_to or "") or None
-        )
         self.cfg.target_user = (
             self._menu_value("menu_target", self.cfg.target_user or "") or None
         )
@@ -288,12 +290,9 @@ class VideoInterestFinderPlugin(BasePlugin):
         except Exception as exc:
             self._set_status(f"Не удалось сохранить: {exc}", error=True)
             return
-        if bool(self.cfg.date_from) != bool(self.cfg.date_to):
-            self._set_status("Укажите обе даты", error=True)
-            return
-        if self.cfg.date_from and self.cfg.date_to:
+        if self.cfg.date:
             try:
-                date_range_timestamps(self.cfg.date_from, self.cfg.date_to)
+                day_timestamps(self.cfg.date)
             except ValueError as exc:
                 self._set_status(str(exc), error=True)
                 return
@@ -365,39 +364,6 @@ class VideoInterestFinderPlugin(BasePlugin):
             self._save_cfg()
         self._notify(f"Канал добавлен: {channel}")
 
-    async def _command_set_date(
-        self, params: Any, account: int, date_from: str, date_to: str
-    ) -> None:
-        try:
-            date_range_timestamps(date_from, date_to)
-        except ValueError as exc:
-            self._notify(str(exc), error=True)
-            return
-        self.cfg.date_from = date_from
-        self.cfg.date_to = date_to
-        self._save_cfg()
-        self._notify(f"Дата: {date_from} → {date_to}")
-
-    async def _command_add_interest(
-        self, params: Any, account: int, *samples: str
-    ) -> None:
-        interests = [
-            part.strip()
-            for sample in samples
-            for part in sample.split(",")
-            if part.strip()
-        ]
-        if len(interests) < 3:
-            self._notify(
-                "Нужно не менее 3 примеров: /addinterest \"пример 1\" "
-                "\"пример 2\" \"пример 3\"",
-                error=True,
-            )
-            return
-        self.cfg.interests.extend(interests)
-        self._save_cfg()
-        self._notify(f"Интересы добавлены ({len(interests)} примеров)")
-
     async def _command_set_target(
         self, params: Any, account: int, target: str = ""
     ) -> None:
@@ -414,29 +380,17 @@ class VideoInterestFinderPlugin(BasePlugin):
             )
             self._set_status("Добавьте канал в настройках", error=True)
             return
-        if not self.cfg.date_from or not self.cfg.date_to:
-            self._notify(
-                "Укажите обе даты в настройках",
-                error=True,
-            )
-            self._set_status("Укажите даты в настройках", error=True)
-            return
-        if not self.cfg.interests:
-            self._notify("Добавьте интересы в настройках", error=True)
-            self._set_status(
-                "Добавьте интересы в настройках", error=True
-            )
+        if not self.cfg.date:
+            self._notify("Выберите дату в календаре", error=True)
+            self._set_status("Выберите дату в календаре", error=True)
             return
         try:
-            date_from, date_to = date_range_timestamps(
-                self.cfg.date_from, self.cfg.date_to
-            )
+            date_from, date_to = day_timestamps(self.cfg.date)
         except ValueError as exc:
             self._notify(str(exc), error=True)
             self._set_status(str(exc), error=True)
             return
 
-        features = extract_features(self.cfg.interests)
         self._notify("Идёт поиск видео...")
         self._set_status(f"Поиск: 0/{len(self.cfg.channels)}")
         found: list[tuple[Any, list[Any]]] = []
@@ -447,12 +401,7 @@ class VideoInterestFinderPlugin(BasePlugin):
                 source_peer, messages = await fetch_channel_history(
                     account, channel, date_from, date_to
                 )
-                videos = [
-                    message
-                    for message in messages
-                    if is_video_message(message)
-                    and matches_interest(message_text(message), features)
-                ]
+                videos = [message for message in messages if is_video_message(message)]
                 if videos:
                     found.append((source_peer, videos))
             except Exception as exc:

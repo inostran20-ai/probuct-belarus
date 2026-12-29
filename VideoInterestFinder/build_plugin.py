@@ -8,7 +8,6 @@ FILES = (
     "metainfo.yml",
     "main.py",
     "storage.py",
-    "interest.py",
     "telegram.py",
 )
 

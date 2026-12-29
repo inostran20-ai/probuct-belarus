@@ -1,3 +1,4 @@
+import asyncio
 import importlib.util
 import sys
 import types
@@ -108,23 +109,54 @@ class MainMenuTests(unittest.TestCase):
             "Найти видео",
             {getattr(setting, "text", None) for setting in settings},
         )
+        self.assertIn(
+            "Выберите дату",
+            {getattr(setting, "text", None) for setting in settings},
+        )
+        self.assertNotIn(
+            "Интересы",
+            {getattr(setting, "text", None) for setting in settings},
+        )
         plugin.settings.update(
             {
                 "menu_channels": "@one, @two",
-                "menu_interests": "обзор, видео, новости",
-                "menu_date_from": "2026-01-01",
-                "menu_date_to": "2026-01-02",
                 "menu_target": "@target",
             }
         )
+        plugin.cfg.date = "2026-01-01"
         plugin._apply_menu_settings()
         self.assertEqual(plugin.cfg.channels, ["@one", "@two"])
         self.assertEqual(plugin.cfg.target_user, "@target")
+        plugin._on_calendar_date(2026, 0, 15)
+        self.assertEqual(plugin.cfg.date, "2026-01-15")
         legacy_manager = LegacyAsyncManager()
         zwylib.async_manager = legacy_manager
         plugin._search_running = False
         plugin._on_find_click(None)
         self.assertEqual(legacy_manager.calls, 1)
+
+        calls = {}
+
+        async def fake_fetch(account, channel, date_from, date_to):
+            calls["date_range"] = (date_from, date_to)
+            return "source", ["video"]
+
+        async def fake_resolve(account, target):
+            return "target"
+
+        async def fake_forward(account, source, target, videos):
+            calls["forwarded"] = len(videos)
+            return len(videos)
+
+        module.fetch_channel_history = fake_fetch
+        module.is_video_message = lambda message: True
+        module.resolve_peer = fake_resolve
+        module.forward_messages = fake_forward
+        plugin.cfg.channels = ["@one"]
+        plugin.cfg.date = "2026-01-15"
+        asyncio.run(plugin._command_find_videos(None, 0))
+        self.assertEqual(calls["forwarded"], 1)
+        self.assertEqual(calls["date_range"][1] - calls["date_range"][0], 86400)
 
 
 if __name__ == "__main__":

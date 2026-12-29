@@ -3,7 +3,7 @@ import unittest
 
 from storage import (
     PluginConfig,
-    date_range_timestamps,
+    day_timestamps,
     dump_config,
     loads_config,
     parse_date,
@@ -15,9 +15,7 @@ class StorageTests(unittest.TestCase):
     def test_config_round_trip(self) -> None:
         config = PluginConfig(
             channels=["@channel"],
-            date_from="2026-01-27",
-            date_to="2026-01-28",
-            interests=["обзор", "видео"],
+            date="2026-01-27",
             target_user="@target",
         )
 
@@ -30,21 +28,36 @@ class StorageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             loads_config("not json")
 
-    def test_date_range_uses_exclusive_end(self) -> None:
-        start, end = date_range_timestamps("2026-01-27", "2026-01-28")
+    def test_legacy_date_from_becomes_calendar_date(self) -> None:
+        config = loads_config(
+            json.dumps(
+                {
+                    "channels": ["@channel"],
+                    "date_from": "2026-01-27",
+                    "date_to": "2026-01-28",
+                    "interests": ["обзор"],
+                }
+            )
+        )
+
+        self.assertEqual(config.date, "2026-01-27")
+        self.assertEqual(config.channels, ["@channel"])
+
+    def test_day_uses_exclusive_end(self) -> None:
+        start, end = day_timestamps("2026-01-27")
 
         self.assertEqual(parse_date("2026-01-27").timestamp(), start)
-        self.assertEqual(end - start, 2 * 24 * 60 * 60)
+        self.assertEqual(end - start, 24 * 60 * 60)
+
+    def test_invalid_date_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            day_timestamps("27-01-2026")
 
     def test_menu_values_are_trimmed_and_empty_values_are_removed(self) -> None:
         self.assertEqual(
             split_menu_values(" @channel, , @example\n@third "),
             ["@channel", "@example", "@third"],
         )
-
-    def test_reversed_date_range_is_rejected(self) -> None:
-        with self.assertRaises(ValueError):
-            date_range_timestamps("2026-01-28", "2026-01-27")
 
 
 if __name__ == "__main__":
