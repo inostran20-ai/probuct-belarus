@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import inspect
 import random
 import re
 from typing import Any
@@ -19,6 +21,16 @@ except Exception as exc:
 else:
     IMPORT_ERROR = None
 
+try:
+    from client_utils import send_request
+except Exception:
+    send_request = None
+
+try:
+    from client_utils import account_scope
+except Exception:
+    account_scope = None
+
 _USERNAME_RE = re.compile(
     r"(?:https?://)?(?:t\.me|telegram\.me)/([A-Za-z0-9_]+)",
     re.IGNORECASE,
@@ -27,8 +39,70 @@ _SAVED_TARGETS = {"saved", "saved messages", "избранное"}
 
 
 def _require_api() -> None:
-    if Integer is None or Long is None or TLRPC is None or Requests is None:
-        raise RuntimeError(f"Telegram API or ZwyLib is unavailable: {IMPORT_ERROR}")
+    if Integer is None or Long is None or TLRPC is None:
+        raise RuntimeError(f"Telegram API is unavailable: {IMPORT_ERROR}")
+    if Requests is None and send_request is None:
+        raise RuntimeError(f"Telegram request API is unavailable: {IMPORT_ERROR}")
+
+
+class TelegramRequestError(Exception):
+    def __init__(self, code: int, text: str) -> None:
+        super().__init__(f"Telegram error {code}: {text}")
+        self.code = code
+        self.text = text
+
+
+async def _sdk_send(request: Any, account: int, timeout: float) -> Any:
+    loop = asyncio.get_running_loop()
+    future = loop.create_future()
+
+    def callback(response: Any, error: Any) -> None:
+        if future.done():
+            return
+        if error:
+            future.set_exception(
+                TelegramRequestError(
+                    int(getattr(error, "code", 0) or 0),
+                    str(getattr(error, "text", error)),
+                )
+            )
+        else:
+            future.set_result(response)
+
+    try:
+        send_request(request, callback, account=account)
+    except TypeError:
+        if account_scope is not None:
+            with account_scope(account):
+                send_request(request, callback)
+        else:
+            send_request(request, callback)
+    return await asyncio.wait_for(future, timeout)
+
+
+async def _zwylib_send(request: Any, account: int, timeout: float) -> Any:
+    try:
+        parameters = inspect.signature(Requests.async_send).parameters
+    except (TypeError, ValueError):
+        parameters = {}
+    kwargs = {}
+    if "account" in parameters:
+        kwargs["account"] = account
+    if "request_timeout" in parameters:
+        kwargs["request_timeout"] = timeout
+    if "flood_wait_retries" in parameters:
+        kwargs["flood_wait_retries"] = 2
+    if account_scope is not None and "account" not in kwargs:
+        with account_scope(account):
+            return await Requests.async_send(request, **kwargs)
+    return await Requests.async_send(request, **kwargs)
+
+
+async def _async_send(request: Any, account: int, timeout: float = 20) -> Any:
+    _require_api()
+    if send_request is not None:
+        return await _sdk_send(request, account, timeout)
+    return await _zwylib_send(request, account, timeout)
 
 
 def iter_values(values: Any) -> list[Any]:
@@ -126,10 +200,8 @@ async def resolve_peer(
         return TLRPC.TL_inputPeerSelf()
     username = _username(value)
     if username:
-        response = await Requests.async_send(
-            TLRPC.TL_contacts_resolveUsername(username=username),
-            account=account,
-            request_timeout=20,
+        response = await _async_send(
+            TLRPC.TL_contacts_resolveUsername(username=username), account
         )
         chats = iter_values(getattr(response, "chats", None))
         users = iter_values(getattr(response, "users", None))
@@ -174,12 +246,7 @@ async def fetch_history(
             min_id=0,
             hash=0,
         )
-        response = await Requests.async_send(
-            request,
-            account=account,
-            request_timeout=20,
-            flood_wait_retries=2,
-        )
+        response = await _async_send(request, account)
         batch = iter_values(getattr(response, "messages", None))
         if not batch:
             break
@@ -232,11 +299,6 @@ async def forward_messages(
         for message in chunk:
             request.id.add(Integer(message_id(message)))
             request.random_id.add(Long(_random_long()))
-        await Requests.async_send(
-            request,
-            account=account,
-            request_timeout=20,
-            flood_wait_retries=2,
-        )
+        await _async_send(request, account)
         forwarded += len(chunk)
     return forwarded

@@ -31,8 +31,7 @@ else:
 
 PLUGIN_ID = "video_interest_finder"
 PLUGIN_NAME = "Video Interest Finder"
-REQUIRED_ZWYLIB_VERSION = "3.2.1"
-REQUIRED_ZWYLIB_ASYNC_VERSION = "3.1.1"
+MIN_ZWYLIB_VERSION = "3.0.0"
 
 try:
     bulletin = (
@@ -42,35 +41,39 @@ except Exception:
     bulletin = None
 
 
-def _zwylib_supported(required_version: str = REQUIRED_ZWYLIB_VERSION) -> bool:
-    try:
-        return bool(
-            zwylib is not None
-            and hasattr(zwylib, "check_zwylib_version")
-            and zwylib.check_zwylib_version(required_version)
+def _zwylib_commands_available() -> bool:
+    return bool(
+        zwylib is not None
+        and (
+            hasattr(zwylib, "plugin_context")
+            or hasattr(zwylib, "command_manager")
         )
-    except Exception:
+    )
+
+
+def _zwylib_async_available() -> bool:
+    if zwylib is None or not hasattr(zwylib, "async_manager"):
         return False
+    manager = zwylib.async_manager
+    return hasattr(manager, "submit") or hasattr(manager, "run_task")
 
 
 class VideoInterestFinderPlugin(BasePlugin):
     def on_plugin_load(self) -> None:
         self.ctx = None
         self.cfg = self._load_cfg()
-        if not _zwylib_supported():
-            self.logger.error(
-                "ZwyLib %s or newer is required: %s",
-                REQUIRED_ZWYLIB_VERSION,
-                ZWYLIB_ERROR,
-            )
-            self._notify(
-                f"Требуется ZwyLib {REQUIRED_ZWYLIB_VERSION} или новее",
-                error=True,
-            )
+        if not _zwylib_commands_available():
+            self.logger.error("ZwyLib commands API is unavailable: %s", ZWYLIB_ERROR)
+            self._notify("Настройки работают без команд.", error=True)
             return
         try:
-            self.ctx = zwylib.plugin_context(PLUGIN_ID)
-            dispatcher = self.ctx.dispatcher("/", commands_priority=10)
+            if hasattr(zwylib, "plugin_context"):
+                self.ctx = zwylib.plugin_context(PLUGIN_ID)
+                dispatcher = self.ctx.dispatcher("/", commands_priority=10)
+            else:
+                dispatcher = zwylib.command_manager.get_dispatcher(
+                    PLUGIN_ID, "/", commands_priority=10
+                )
             dispatcher.register_command("addchannel")(self._command_add_channel)
             dispatcher.register_command("setdate")(self._command_set_date)
             dispatcher.register_command("addinterest")(self._command_add_interest)
@@ -297,6 +300,17 @@ class VideoInterestFinderPlugin(BasePlugin):
         self._set_status("Настройки сохранены")
         self._notify("Настройки сохранены")
 
+    def _submit_task(self, coro):
+        manager = zwylib.async_manager
+        if hasattr(manager, "submit"):
+            try:
+                return manager.submit(coro, owner=PLUGIN_ID)
+            except TypeError:
+                return manager.submit(coro)
+        if hasattr(manager, "run_task"):
+            return manager.run_task(coro)
+        raise RuntimeError("ZwyLib async task API is unavailable")
+
     def _on_find_click(self, view: Any) -> None:
         try:
             self._apply_menu_settings()
@@ -305,9 +319,9 @@ class VideoInterestFinderPlugin(BasePlugin):
                 f"Не удалось применить настройки: {exc}", error=True
             )
             return
-        if not _zwylib_supported(REQUIRED_ZWYLIB_ASYNC_VERSION):
+        if not _zwylib_async_available():
             self._set_status(
-                f"Для поиска нужен ZwyLib {REQUIRED_ZWYLIB_ASYNC_VERSION}+",
+                f"Для поиска нужна ZwyLib {MIN_ZWYLIB_VERSION}+",
                 error=True,
             )
             return
@@ -324,9 +338,7 @@ class VideoInterestFinderPlugin(BasePlugin):
         self._search_running = True
         self._set_status("Запуск поиска...")
         try:
-            zwylib.async_manager.submit(
-                self._run_settings_find(account), owner=PLUGIN_ID
-            )
+            self._submit_task(self._run_settings_find(account))
         except Exception as exc:
             self._search_running = False
             self._set_status(

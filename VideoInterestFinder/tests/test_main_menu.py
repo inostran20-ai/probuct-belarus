@@ -51,6 +51,15 @@ class AsyncManager:
         coro.close()
 
 
+class LegacyAsyncManager:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def run_task(self, coro) -> None:
+        self.calls += 1
+        coro.close()
+
+
 class MainMenuTests(unittest.TestCase):
     def test_settings_survive_command_registration_error(self) -> None:
         base_plugin = types.ModuleType("base_plugin")
@@ -62,7 +71,6 @@ class MainMenuTests(unittest.TestCase):
         ui_settings.Text = Setting
         zwylib = types.ModuleType("zwylib")
         zwylib.build_bulletin_helper = lambda name: Bulletin()
-        zwylib.check_zwylib_version = lambda version: True
 
         def fail_context(plugin_id):
             raise RuntimeError("command registration failed")
@@ -112,6 +120,11 @@ class MainMenuTests(unittest.TestCase):
         plugin._apply_menu_settings()
         self.assertEqual(plugin.cfg.channels, ["@one", "@two"])
         self.assertEqual(plugin.cfg.target_user, "@target")
+        legacy_manager = LegacyAsyncManager()
+        zwylib.async_manager = legacy_manager
+        plugin._search_running = False
+        plugin._on_find_click(None)
+        self.assertEqual(legacy_manager.calls, 1)
 
 
 if __name__ == "__main__":
