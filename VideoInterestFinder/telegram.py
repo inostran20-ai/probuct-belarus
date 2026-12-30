@@ -275,7 +275,9 @@ def _username(value: str) -> str | None:
     return match.group(1) if match else None
 
 
-def _input_peer_from_resolved(resolved: Any, preferred: str | None) -> Any:
+def _input_peer_from_resolved(
+    resolved: Any, preferred: str | None, prefer_controller: bool = True
+) -> Any:
     resolved_id = getattr(resolved, "id", None)
     if resolved_id is None:
         raise ValueError("Telegram not returned a user or channel ID")
@@ -290,7 +292,7 @@ def _input_peer_from_resolved(resolved: Any, preferred: str | None) -> Any:
         raise ValueError("Канал закрыт: откройте его и вступите")
     if not is_channel and not is_chat and not access_hash:
         raise ValueError("User access hash is missing")
-    if MessagesController is not None:
+    if prefer_controller and MessagesController is not None:
         try:
             return MessagesController.getInputPeer(resolved)
         except Exception:
@@ -308,10 +310,12 @@ def _input_peer_from_resolved(resolved: Any, preferred: str | None) -> Any:
 
 
 def _input_peer_by_dialog_id(account: int, dialog_id: Any) -> Any:
+    value = int(dialog_id)
+    if value < 0 and value > -1000000000000:
+        return TLRPC.TL_inputPeerChat(chat_id=Long(-value))
     if get_messages_controller is None:
         raise RuntimeError("Messages controller is unavailable")
     controller = get_messages_controller(account)
-    value = int(dialog_id)
     if Long is not None:
         try:
             return controller.getInputPeer(Long(value))
@@ -355,10 +359,17 @@ def peer_from_menu_context(context: Any, account: int) -> Any:
         raise ValueError("Не удалось определить открытый чат")
     chat = context.get("chat")
     user = context.get("user")
-    if MessagesController is not None:
-        for resolved in (chat, user):
-            if resolved is None:
-                continue
+    direct_error = None
+    for resolved in (chat, user):
+        if resolved is None:
+            continue
+        try:
+            return _input_peer_from_resolved(
+                resolved, preferred=None, prefer_controller=False
+            )
+        except (TypeError, ValueError) as exc:
+            direct_error = exc
+        if MessagesController is not None:
             try:
                 return MessagesController.getInputPeer(resolved)
             except Exception:
@@ -381,6 +392,8 @@ def peer_from_menu_context(context: Any, account: int) -> Any:
         peer = _input_peer_by_dialog_id(account, dialog_id)
         if peer is not None:
             return peer
+    if direct_error is not None:
+        raise direct_error
     raise ValueError("Не удалось определить открытый чат")
 
 

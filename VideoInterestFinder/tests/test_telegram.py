@@ -151,9 +151,14 @@ class TL_channel:
     access_hash = 456
 
 
+class TL_chat:
+    id = 3277960234
+
+
 class FakeResolveTLRPC:
     TL_contacts_resolveUsername = lambda username: ("resolve", username)
     TL_inputPeerChannel = lambda **kwargs: kwargs
+    TL_inputPeerChat = lambda **kwargs: kwargs
 
 
 class ResolveRequests:
@@ -223,27 +228,44 @@ class ResolveTests(unittest.IsolatedAsyncioTestCase):
             Requests=requests,
             get_messages_controller=lambda account: controller,
         ):
-            peer = await resolve_peer(0, "-3277960234")
+            peer = await resolve_peer(0, "-1000000000123")
 
         self.assertEqual(peer, "peer")
         self.assertIsInstance(controller.value, Long)
-        self.assertEqual(controller.value.value, -3277960234)
+        self.assertEqual(controller.value.value, -1000000000123)
+
+    async def test_basic_group_id_builds_input_peer_directly(self) -> None:
+        requests = ResolveRequests()
+        with patch.multiple(
+            telegram,
+            Integer=Integer,
+            Long=Long,
+            TLRPC=FakeResolveTLRPC,
+            Requests=requests,
+        ):
+            peer = await resolve_peer(0, "-3277960234")
+
+        self.assertEqual(peer["chat_id"].value, 3277960234)
 
 
 class MenuContextTests(unittest.TestCase):
     def test_chat_object_is_used_directly(self) -> None:
-        chat = TL_channel()
+        chat = TL_chat()
 
         class Controller:
             @staticmethod
             def getInputPeer(resolved):
-                return "peer", resolved
+                raise AssertionError("controller should not be called")
 
-        with patch.multiple(telegram, MessagesController=Controller):
+        with patch.multiple(
+            telegram,
+            MessagesController=Controller,
+            TLRPC=FakeResolveTLRPC,
+            Long=Long,
+        ):
             peer = peer_from_menu_context({"chat": chat}, 0)
 
-        self.assertEqual(peer[0], "peer")
-        self.assertIs(peer[1], chat)
+        self.assertEqual(peer["chat_id"].value, 3277960234)
 
 
 class ErrorFormattingTests(unittest.TestCase):
