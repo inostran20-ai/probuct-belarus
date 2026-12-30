@@ -1,0 +1,8 @@
+id: video_forwarder
+name: Video Forwarder
+description: Пересылает видео нужной длительности указанному пользователю.
+author: You
+version: "1.0.0"
+icon: exteraPlugins/1
+category:
+  - tools
