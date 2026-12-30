@@ -88,6 +88,8 @@ def _error_text(error: Any) -> str:
 def format_error(error: Any) -> str:
     if isinstance(error, (asyncio.TimeoutError, TimeoutError)):
         return "Telegram не ответил вовремя, попробуйте ещё раз"
+    if isinstance(error, TypeError):
+        return "Нет peer чата: откройте чат заново"
     if isinstance(error, (ValueError, RuntimeError)) and not isinstance(
         error, TelegramRequestError
     ):
@@ -305,6 +307,19 @@ def _input_peer_from_resolved(resolved: Any, preferred: str | None) -> Any:
     )
 
 
+def _input_peer_by_dialog_id(account: int, dialog_id: Any) -> Any:
+    if get_messages_controller is None:
+        raise RuntimeError("Messages controller is unavailable")
+    controller = get_messages_controller(account)
+    value = int(dialog_id)
+    if Long is not None:
+        try:
+            return controller.getInputPeer(Long(value))
+        except TypeError:
+            pass
+    return controller.getInputPeer(value)
+
+
 async def resolve_peer(
     account: int, value: str, preferred: str | None = None
 ) -> Any:
@@ -329,9 +344,7 @@ async def resolve_peer(
         peer_id = int(value)
     except ValueError as exc:
         raise ValueError("Use @username, a t.me link or a numeric ID") from exc
-    if get_messages_controller is None:
-        raise RuntimeError("Messages controller is unavailable")
-    peer = get_messages_controller(account).getInputPeer(peer_id)
+    peer = _input_peer_by_dialog_id(account, peer_id)
     if peer is None:
         raise ValueError(f"Unknown dialog ID: {peer_id}; open the dialog first")
     return peer
@@ -352,7 +365,7 @@ def peer_from_menu_context(context: Any, account: int) -> Any:
                 pass
     dialog_id = context.get("dialog_id")
     if dialog_id is not None and get_messages_controller is not None:
-        peer = get_messages_controller(account).getInputPeer(int(dialog_id))
+        peer = _input_peer_by_dialog_id(account, dialog_id)
         if peer is not None:
             return peer
     chat_id = context.get("chatId")
@@ -365,7 +378,7 @@ def peer_from_menu_context(context: Any, account: int) -> Any:
             dialog_id = -chat_id
         else:
             dialog_id = chat_id
-        peer = get_messages_controller(account).getInputPeer(dialog_id)
+        peer = _input_peer_by_dialog_id(account, dialog_id)
         if peer is not None:
             return peer
     raise ValueError("Не удалось определить открытый чат")

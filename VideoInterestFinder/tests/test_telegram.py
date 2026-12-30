@@ -203,6 +203,32 @@ class ResolveTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(peer, "controller-peer")
 
+    async def test_numeric_dialog_id_uses_java_long(self) -> None:
+        requests = ResolveRequests()
+
+        class Controller:
+            def __init__(self) -> None:
+                self.value = None
+
+            def getInputPeer(self, value):
+                self.value = value
+                return "peer"
+
+        controller = Controller()
+        with patch.multiple(
+            telegram,
+            Integer=Integer,
+            Long=Long,
+            TLRPC=FakeResolveTLRPC,
+            Requests=requests,
+            get_messages_controller=lambda account: controller,
+        ):
+            peer = await resolve_peer(0, "-3277960234")
+
+        self.assertEqual(peer, "peer")
+        self.assertIsInstance(controller.value, Long)
+        self.assertEqual(controller.value.value, -3277960234)
+
 
 class MenuContextTests(unittest.TestCase):
     def test_chat_object_is_used_directly(self) -> None:
@@ -237,6 +263,9 @@ class ErrorFormattingTests(unittest.TestCase):
 
     def test_timeout_error_is_readable(self) -> None:
         self.assertIn("не ответил", format_error(TimeoutError()))
+
+    def test_type_error_is_readable(self) -> None:
+        self.assertIn("peer чата", format_error(TypeError("bad argument")))
 
 
 if __name__ == "__main__":
